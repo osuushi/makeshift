@@ -44,7 +44,7 @@ export async function smokeRoute(page) {
   await saveDocument(page, file);
   await reset(page);
   await openDocument(page, file);
-  await page.waitForFunction(() => window.makeshiftInspect().document.bodies?.length === 1);
+  await page.waitForFunction(() => window.makeshiftInspect?.().document.bodies?.length === 1);
   const reopened = (await inspect(page)).document;
   assert.deepEqual(reopened.sketches, accepted.sketches);
   const identities = (document) =>
