@@ -17,7 +17,7 @@ export function onModelKeydown(
         return;
       if (
         event.target instanceof Element &&
-        event.target.closest(".radial-toggle") &&
+        event.target.closest(".radial-toggle, .pane-title") &&
         ["Enter", " "].includes(event.key)
       )
         return;
