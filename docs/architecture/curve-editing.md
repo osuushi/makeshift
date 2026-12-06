@@ -70,6 +70,10 @@ moves the circle; the center is the grid/snap anchor even when grabbing its inte
 Dragging the circumference changes radius while holding the center fixed.
 For a mixed selection, dragging a selected circumference translates the selection;
 select the circle alone for radius editing.
+With grid snapping enabled, creation and circumference drags step the radius by
+the configured minor grid spacing. The grid cue follows the snapped circumference.
+Geometry snaps place the circumference through the target, and explicit radius
+input takes precedence over snapping.
 
 The radius field sits outside the circumference along the last radius-drag direction.
 It updates during drawing/resizing; typing, Tab, Enter and blur follow the existing

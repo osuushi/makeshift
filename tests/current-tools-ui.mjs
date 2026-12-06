@@ -5,6 +5,7 @@ import { bezierRoute } from "./ui-bezier.mjs";
 import { bodyChamferRoute } from "./ui-body-chamfer.mjs";
 import { bodyFilletRoute } from "./ui-body-fillet.mjs";
 import { circleRoute } from "./ui-circle.mjs";
+import { circleGridRoute } from "./ui-circle-feedback.mjs";
 import { deleteProfilesRoute } from "./ui-delete-profiles.mjs";
 import { extrudeRoute } from "./ui-extrude.mjs";
 import { faceCutReferenceRoute } from "./ui-face-cut-reference.mjs";
@@ -57,6 +58,7 @@ await withUiRuntimes(
       penRoute,
       penExtrusionRoute,
       toolboxRoute,
+      circleGridRoute,
     ].entries()) {
       if (values.route && route.name !== values.route) continue;
       matched = true;
