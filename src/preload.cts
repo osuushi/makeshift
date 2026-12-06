@@ -43,6 +43,7 @@ contextBridge.exposeInMainWorld("makeshiftInspection", {
       acquireScript?: boolean,
       selection?: string,
       settings?: string,
+      openBench?: string,
     ) => InspectionView | Promise<InspectionView>,
   ) => {
     const listener = async (
@@ -53,6 +54,7 @@ contextBridge.exposeInMainWorld("makeshiftInspection", {
         acquireScript?: boolean;
         selection?: string;
         settings?: string;
+        openBench?: string;
       },
     ) => {
       ipcRenderer.send("agent-inspection-reply", { id: request.id, pending: true });
@@ -64,6 +66,7 @@ contextBridge.exposeInMainWorld("makeshiftInspection", {
             request.acquireScript,
             request.selection,
             request.settings,
+            request.openBench,
           ),
         });
       } catch (error) {

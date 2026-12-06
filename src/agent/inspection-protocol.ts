@@ -4,6 +4,7 @@ import type { PlaneFrame, Vector } from "../sketch/planes.js";
 import type { SelectionTarget } from "../sketch/selection-target.js";
 
 export type InspectionCommand =
+  | "bench"
   | "selection"
   | "inspect"
   | "render"
@@ -11,6 +12,12 @@ export type InspectionCommand =
   | "faces"
   | "context"
   | "settings";
+export interface InspectionRequest {
+  command: InspectionCommand;
+  entity?: string;
+  bench?: string;
+}
+
 export type InspectionTarget =
   | { kind: "tagged-group"; taggedGroup: string }
   | { kind: "plane"; plane: string }
@@ -48,6 +55,7 @@ declare global {
           acquireScript?: boolean,
           selection?: string,
           settings?: string,
+          openBench?: string,
         ) => InspectionView | Promise<InspectionView>,
       ): () => void;
     };

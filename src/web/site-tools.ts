@@ -1,3 +1,4 @@
+import { benchInventory, inspectBench } from "../agent/bench-inspection.js";
 import {
   findInspectionTarget,
   inspectionOverview,
@@ -6,8 +7,10 @@ import {
 import { inspectionView } from "../agent/inspection-view.js";
 import type { BrowserDocuments } from "../model/browser-documents.js";
 import type { WorkspaceCommand } from "../model/workspace-files.js";
+import { openAgentBench } from "../sketch/bench-actions.js";
 import type { SketchEditor } from "../sketch/editor.js";
 import { runWebScript } from "./agent-script.js";
+import { webOwner } from "./start.js";
 
 interface SiteTool<Input> {
   name: string;
@@ -31,7 +34,7 @@ interface DrawingCommand {
 const drawingDefinition = {
   name: "makeshift_run",
   description:
-    "Inspect this open CAD drawing, get the makeshift scripting API types, or run JavaScript against its geometry. Await each makeshift method. Return a JSON value. A successful edit is one Undo step.",
+    "Inspect the current bench, get the makeshift scripting API types, or run JavaScript against the current bench. Use makeshift_bench to list, inspect or open other benches. Await each makeshift method. Return a JSON value. A successful edit is one Undo step.",
   inputSchema: {
     type: "object",
     additionalProperties: false,
@@ -125,6 +128,12 @@ export function installSiteTools(
   void (async () => {
     try {
       await context.registerTool(drawing, { signal: lifetime.signal });
+      await context.registerTool(
+        benchTool(editor, () => !!active || documents.blocked()),
+        {
+          signal: lifetime.signal,
+        },
+      );
       await context.registerTool(workspaceTool(documents), { signal: lifetime.signal });
       status.textContent = "Makeshift’s tools are registered in this tab.";
     } catch {
@@ -133,6 +142,45 @@ export function installSiteTools(
     }
   })();
   return close;
+}
+
+interface BenchCommand {
+  action: "list" | "inspect" | "open";
+  bench?: string;
+  id?: string;
+}
+
+function benchTool(editor: SketchEditor, blocked: () => boolean): SiteTool<BenchCommand> {
+  return {
+    name: "makeshift_bench",
+    description:
+      "List the benches in the current drawing with their stable IDs. Inspect accepted geometry in any bench without leaving the current view. Open a bench to switch the viewport and the target of makeshift_run.",
+    inputSchema: {
+      type: "object",
+      additionalProperties: false,
+      required: ["action"],
+      properties: {
+        action: { type: "string", enum: ["list", "inspect", "open"] },
+        bench: { type: "string", description: "Bench ID returned by list, for inspect or open." },
+        id: { type: "string", description: "Optional geometry ID to inspect within that bench." },
+      },
+    },
+    annotations: { readOnlyHint: false, untrustedContentHint: true },
+    async execute({ action, bench, id }) {
+      try {
+        if (action === "inspect" && bench) return inspectBench(webOwner.drawing, bench, id);
+        if (action === "open" && bench) {
+          if (blocked()) throw new Error("Finish the current operation first.");
+          await openAgentBench(editor, bench);
+        } else if (action !== "list") {
+          throw new Error("Use list, or provide a bench ID with inspect or open.");
+        }
+        return benchInventory(webOwner.drawing, webOwner.view.editingBench);
+      } catch (error) {
+        return { error: error instanceof Error ? error.message : String(error) };
+      }
+    },
+  };
 }
 
 function workspaceTool(documents: BrowserDocuments): SiteTool<WorkspaceCommand> {

@@ -9,6 +9,7 @@ export async function request(
   command: string,
   entity?: string,
   script?: ScriptRequest,
+  bench?: string,
 ): Promise<unknown> {
   const directory = process.env.MAKESHIFT_ENDPOINT ?? process.env.FREAC_ENDPOINT;
   const capability = process.env.MAKESHIFT_CAPABILITY ?? process.env.FREAC_CAPABILITY;
@@ -16,7 +17,7 @@ export async function request(
     throw new Error("Run makeshift inside the drawing's Agent terminal.");
   const base = join(directory, randomUUID());
   try {
-    await writeFile(`${base}.tmp`, JSON.stringify({ capability, command, entity, script }), {
+    await writeFile(`${base}.tmp`, JSON.stringify({ capability, command, entity, script, bench }), {
       flag: "wx",
       mode: 0o600,
     });

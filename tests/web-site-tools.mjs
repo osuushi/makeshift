@@ -54,6 +54,7 @@ export async function webSiteTools(browser, url) {
     assert.equal(run.changed, true, JSON.stringify(run));
     assert.ok(Math.abs(run.result - Math.PI * 90) < 0.001);
     assert.equal((await inspect(page)).document.bodies.length, 1);
+    await checkWebBenches(page, cad, call);
     await chooseTool(page, "undo", "undo");
     assert.equal((await inspect(page)).document.sketches.length, 0);
     assert.equal(await fs("cat", { path }), source);
@@ -76,6 +77,37 @@ export async function webSiteTools(browser, url) {
   } finally {
     await page.close();
   }
+}
+
+async function checkWebBenches(page, cad, call) {
+  const bench = (action, args = {}) => call("makeshift_bench", { action, ...args });
+  const original = (await bench("list")).activeBench;
+  await page.getByRole("button", { name: "New bench", exact: true }).click();
+  const secondTab = page.getByRole("tab", { name: "Bench 2", selected: true });
+  await secondTab.waitFor();
+  await settled(page);
+  const listed = await bench("list");
+  const second = listed.activeBench;
+  assert.deepEqual(listed.benches, [
+    { id: original, name: "Bench 1" },
+    { id: second, name: "Bench 2" },
+  ]);
+  assert.equal(listed.editingBench, second);
+  assert.deepEqual((await cad("inspect")).bodies, []);
+  const overview = await bench("inspect", { bench: original });
+  const body = overview.bodies[0];
+  assert.ok(Math.abs(body.volume - Math.PI * 90) < 0.001);
+  assert.equal("visible" in body, false);
+  assert.deepEqual((await bench("inspect", { bench: original, id: body.id })).geometry, body);
+  assert.match(
+    (await bench("inspect", { bench: second, id: body.id })).error,
+    /Unknown geometry ID/,
+  );
+  assert.match((await bench("open", { bench: "missing" })).error, /Unknown bench ID/);
+  assert.equal(await secondTab.count(), 1);
+  assert.equal((await bench("open", { bench: original })).editingBench, original);
+  await page.getByRole("tab", { name: "Bench 1", selected: true }).waitFor();
+  assert.equal((await cad("inspect")).bodies[0].id, body.id);
 }
 
 async function reopenWorkspace(page, fs, path, source) {

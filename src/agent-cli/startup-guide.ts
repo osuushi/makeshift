@@ -14,6 +14,8 @@ Common commands (already on PATH):
 - makeshift selection — selected geometry and available measurements.
 - makeshift faces — all faces with typed analytic support and body visibility.
 - makeshift inspect [ID] — inventory or details of a specific entity.
+- makeshift bench — list drawing benches and their IDs. makeshift bench BENCH_ID opens a tab.
+- makeshift inspect --bench BENCH_ID [ID] — read any bench's accepted geometry in place.
 - makeshift preview JSON — show images, documents or interactive HTML input in an embedded pane. Use the makeshift-previews skill; prefer this for showing images to the user.
 - makeshift render — viewport PNG path; open with your image viewer when visual evidence is needed.
 - makeshift settings — read device-local plane display preferences; optional JSON patch changes them.

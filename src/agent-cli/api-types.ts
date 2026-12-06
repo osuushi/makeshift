@@ -50,6 +50,21 @@ export interface MakeshiftOverview {
     curves: { id: string; kind: "segment" | "circle" | "arc" | "bezier" }[];
     constraints: number; groups: { id: string; kind: "rectangle" }[] }[];
 }
+export interface BenchTab { id: string; name: string }
+/** bench, with or without a bench ID. */
+export interface MakeshiftBenches { activeBench: string; editingBench: string; benches: BenchTab[] }
+/** inspect --bench BENCH_ID, without a geometry ID. */
+export interface MakeshiftBenchOverview
+  extends Omit<MakeshiftOverview, "context" | "bodies" | "constructionPlanes" | "sketches"> {
+  bench: BenchTab;
+  bodies: Omit<BodySummary, "visible">[];
+  constructionPlanes: Omit<MakeshiftOverview["constructionPlanes"][number], "visible">[];
+  sketches: Omit<MakeshiftOverview["sketches"][number], "visible">[];
+}
+/** inspect --bench BENCH_ID ID. */
+export interface MakeshiftBenchEntity {
+  bench: BenchTab; target: Target; geometry: Record<string, unknown>;
+}
 /** render. The path is machine-local and expires with this Agent launch. */
 export interface MakeshiftRender extends ViewContext {
   units: "mm"; path: string; width: number; height: number; note: string;

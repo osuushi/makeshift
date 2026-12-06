@@ -357,6 +357,12 @@ body bounds are conservative kernel bounds. One or two measurable targets use th
 existing kernel measurement path, including its units, approximation flag and errors.
 Other selection shapes return geometry with no invented measurement.
 
+`makeshift bench` lists the drawing's bench names and stable IDs in tab order,
+including the active tab and the bench being edited. `makeshift inspect --bench
+BENCH_ID [ID]` reads accepted geometry independently of the viewport. `makeshift
+bench BENCH_ID` opens that tab through the editor's ordinary bench-switch path,
+restoring its saved session view before rendering or modeling.
+
 A narrow preload request/reply reads renderer-owned selection/camera/visibility.
 Requests reject active edits, camera transitions, file operations and a changed accepted
 document during an asynchronous read. Existing per-launch revocation remains in force.

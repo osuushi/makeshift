@@ -18,7 +18,7 @@ export function installWebAgent(
     <div class="agent-body" id="agent-guide"><h3>Use your agent with this drawing</h3>
     <ol><li>Open Makeshift in your agent’s WebMCP-enabled browser. For example, ask Codex desktop to open <strong>web.makeshift.horse</strong> in its built-in browser.</li>
     <li>Open or import your drawing in that tab. Allow site tools if your browser asks.</li>
-    <li>Try asking, “Use <code>makeshift_run</code> to make a cylinder 20 mm across and 30 mm tall.” Your agent can also use <code>makeshift_workspace</code> to keep scripts and notes in the drawing.</li></ol>
+    <li>Try asking, “Use <code>makeshift_run</code> to make a cylinder 20 mm across and 30 mm tall.” Your agent can use <code>makeshift_bench</code> to inspect or open other benches and <code>makeshift_workspace</code> to keep scripts and notes in the drawing.</li></ol>
     <p role="status"></p></div>`;
   document.body.append(panel);
   const layout = dockLayout(panel, app);

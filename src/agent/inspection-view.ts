@@ -2,6 +2,7 @@ import {
   applicationPreferences,
   configurePreferences,
 } from "../preferences/application-preferences.js";
+import { openAgentBench } from "../sketch/bench-actions.js";
 import type { SketchEditor } from "../sketch/editor.js";
 import { worldPoint } from "../sketch/planes.js";
 import { pointTarget } from "../sketch/selection-target.js";
@@ -97,8 +98,13 @@ function captureViewport(editor: SketchEditor): NonNullable<InspectionView["imag
 }
 
 export function installInspection(editor: SketchEditor): () => void {
+  const bridge = window.makeshiftInspection;
   return (
-    window.makeshiftInspection?.onRequest(async (render, acquireScript, selection, settings) => {
+    bridge?.onRequest(async (render, acquireScript, selection, settings, bench) => {
+      if (bench !== undefined) {
+        await openAgentBench(editor, bench);
+        return inspectionView(editor, false);
+      }
       let result: InspectionView | undefined;
       const completed = await toolCatalog(editor).activate({
         reason: () => null,

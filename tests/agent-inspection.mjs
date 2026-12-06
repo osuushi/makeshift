@@ -222,6 +222,7 @@ try {
   await chooseTool(page, "redo", "redo");
   assert.deepEqual((await inspect(page)).modelingSelection, []);
   assert.deepEqual((await inspect(page)).document, curved);
+  if (app) await checkAgentBenches(page, query);
   console.log(
     `PASS ${name}: agent replace/add/remove/clear, cylinder filter, manual fillet, selection Undo/Redo; actual face/body/curve/point/empty selection, geometry/measurements, viewport and cutaway, busy rejection; inspection preserves geometry/history/camera/selection`,
   );
@@ -238,6 +239,33 @@ try {
   }
   await browser?.close();
   await server?.close();
+}
+
+async function checkAgentBenches(page, query) {
+  const initial = await query("bench");
+  const original = initial.activeBench;
+  const before = await query("inspect");
+  await page.getByRole("button", { name: "New bench", exact: true }).click();
+  await page.getByRole("tab", { name: "Bench 2", selected: true }).waitFor();
+  await settled(page);
+  const list = await query("bench");
+  assert.deepEqual(
+    list.benches.map(({ name }) => name),
+    ["Bench 1", "Bench 2"],
+  );
+  assert.notEqual(list.activeBench, original);
+  assert.equal(list.editingBench, list.activeBench);
+  const beforeRead = await unchanged();
+  const overview = await query("inspect", `--bench ${original}`);
+  assert.equal(overview.bodies[0].id, before.bodies[0].id);
+  const detail = await query("inspect", `--bench ${original} ${overview.bodies[0].id}`);
+  assert.equal(detail.geometry.volume, overview.bodies[0].volume);
+  await assert.rejects(() => query("bench", "unknown"), /Unknown bench ID/);
+  assert.deepEqual(await unchanged(), beforeRead);
+  assert.deepEqual(await query("bench", original), { ...initial, benches: list.benches });
+  await page.getByRole("tab", { name: "Bench 1", selected: true }).waitFor();
+  assert.deepEqual(await query("inspect"), before);
+  console.log("PASS CLI bench list, inactive geometry inspection and view restoration");
 }
 
 async function unchanged() {

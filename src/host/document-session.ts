@@ -1,5 +1,4 @@
 import { app, type BrowserWindow } from "electron";
-import type { InspectionView } from "../agent/inspection-protocol.js";
 import type { DocumentOwner } from "../backend/document-owner.js";
 import { ScriptSession } from "../backend/script-session.js";
 import { type CameraState, validateCameraState } from "../model/camera-state.js";
@@ -73,7 +72,7 @@ export class DocumentSession {
       owner,
       async () => {
         if (!this.window) throw new Error("Drawing window closed");
-        return this.readView(false, true);
+        return readInspectionView(this.window, { acquireScript: true });
       },
       (running, view) => {
         this.send("agent-script-state", { running, view });
@@ -88,7 +87,7 @@ export class DocumentSession {
       await this.script.cancel();
     });
     agent.documentStatus = () => this.files.status;
-    agent.inspect = async (command, entity, directory) => {
+    agent.inspect = async (request, directory) => {
       const window = this.window,
         root = agent.workspace.root;
       if (!window || this.busy || this.script.busy)
@@ -96,11 +95,9 @@ export class DocumentSession {
       return inspectDrawing(
         owner,
         window,
-        command,
-        entity,
+        request,
         directory,
         () => !this.busy && this.window === window && agent.workspace.root === root,
-        (render, selection, settings) => this.readView(render, false, selection, settings),
       );
     };
     agent.workspace.changed = () => this.update();
@@ -125,15 +122,6 @@ export class DocumentSession {
   }
   get status() {
     return { ...this.files.status, warning: this.warning };
-  }
-  private readView(
-    render: boolean,
-    acquireScript = false,
-    selection?: string,
-    settings?: string,
-  ): Promise<InspectionView> {
-    if (!this.window) throw new Error("Drawing window closed");
-    return readInspectionView(this.window, render, acquireScript, selection, settings);
   }
   private send(method: string, value: unknown): void {
     if (this.window && !this.window.isDestroyed()) this.window.webContents.send(method, value);

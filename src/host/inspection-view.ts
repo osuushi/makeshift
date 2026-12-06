@@ -5,10 +5,13 @@ import type { InspectionView } from "../agent/inspection-protocol.js";
 /** One bounded request to the document renderer, never arbitrary JavaScript evaluation. */
 export function readInspectionView(
   window: BrowserWindow,
-  render: boolean,
-  acquireScript = false,
-  selection?: string,
-  settings?: string,
+  options: {
+    render?: boolean;
+    acquireScript?: boolean;
+    selection?: string;
+    settings?: string;
+    openBench?: string;
+  },
 ): Promise<InspectionView> {
   return new Promise((resolve, reject) => {
     const id = randomUUID();
@@ -46,12 +49,6 @@ export function readInspectionView(
     );
     ipcMain.on("agent-inspection-reply", reply);
     window.webContents.once("destroyed", closed);
-    window.webContents.send("agent-inspection-read", {
-      id,
-      render,
-      acquireScript,
-      selection,
-      settings,
-    });
+    window.webContents.send("agent-inspection-read", { id, render: false, ...options });
   });
 }
