@@ -5,6 +5,7 @@ import { circleRadius } from "./circle-edit.js";
 import { validateNumeric } from "./constraint-geometry.js";
 import { appendSelection, copySelection } from "./copy-selection.js";
 import { attachmentSnap, creationLinks } from "./creation-links.js";
+import { circlePoint } from "./curve-geometry.js";
 import { updateDimensionLock } from "./dimension-locks.js";
 import type { Sketch } from "./document.js";
 import type { Drag } from "./drag-state.js";
@@ -14,7 +15,7 @@ import { filletRadiusAt } from "./fillet-radius.js";
 import { lineDimension, movePoint, transformSelection } from "./line-edit.js";
 import type { Point } from "./planes.js";
 import { dragPoints } from "./point-drag.js";
-import { add, distance, midpoint, subtract } from "./point-math.js";
+import { add, midpoint, subtract } from "./point-math.js";
 import {
   dimensionRectangle,
   rectangleFrame,
@@ -193,8 +194,22 @@ function resizeDrag(editor: SketchEditor, drag: Drag, point: Point, bypass: bool
   if (drag.circle) {
     const circle = candidate.curves.find((curve) => curve.id === drag.circle);
     if (circle?.kind === "circle") {
-      candidate = circleRadius(candidate, circle.id, distance(circle.center, target));
-      editor.circleAngle = Math.atan2(target.y - circle.center.y, target.x - circle.center.x);
+      const gridOnly = editor.snap?.label === "Grid";
+      const radialTarget = gridOnly ? desired : target;
+      const delta = subtract(radialTarget, circle.center);
+      editor.circleAngle = Math.atan2(delta.y, delta.x);
+      if (drag.quantities.radius === undefined) {
+        let radius = Math.hypot(delta.x, delta.y);
+        if (gridOnly) {
+          const step = editor.world.spacing;
+          radius = Math.round(radius / step) * step;
+          editor.snap = {
+            ...circlePoint({ ...circle, radius }, editor.circleAngle),
+            label: "Grid",
+          };
+        }
+        candidate = circleRadius(candidate, circle.id, radius);
+      }
     }
   }
   if (drag.group && drag.handle)

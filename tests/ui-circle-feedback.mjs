@@ -38,6 +38,38 @@ export async function circleFeedback(page) {
   await snapChecks(page);
 }
 
+export async function circleGridRoute(page) {
+  await reset(page);
+  await chooseTool(page, "Sketch on XZ", "sketch-xz");
+  await page.keyboard.press("c");
+  const start = await at(page, 0, 0);
+  const end = await at(page, 13, 5);
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  await page.mouse.move(end.x, end.y, { steps: 5 });
+  const { preview, snap } = await inspect(page);
+  const circle = preview.sketches[0].curves[0];
+  close(circle.radius, 14, "Diagonal creation radius follows the 0.5 mm grid");
+  assert.equal(snap.label, "Grid");
+  close(Math.hypot(snap.x - circle.center.x, snap.y - circle.center.y), 14, "Grid cue radius");
+  await page.mouse.up();
+  close((await inspect(page)).document.sketches[0].curves[0].radius, 14);
+
+  await page.keyboard.press("v");
+  await click(page, 0, 0);
+  await drag(page, [14, 0], [16, 7], ["Shift"]);
+  const resized = (await inspect(page)).document.sketches[0].curves[0];
+  pointEquals(resized.center, [0, 0]);
+  close(resized.radius, 17.5, "Shift bypasses geometry snaps while retaining the radius grid");
+  await chooseTool(page, "undo", "undo");
+  close((await inspect(page)).document.sketches[0].curves[0].radius, 14);
+
+  await click(page, 0, 0);
+  await page.getByRole("textbox", { name: "Radius", exact: true }).fill("14.25");
+  await page.keyboard.press("Enter");
+  close((await inspect(page)).document.sketches[0].curves[0].radius, 14.25);
+}
+
 async function snapChecks(page) {
   await page.keyboard.press("l");
   const pointer = await at(page, 3.1, 9.4);
