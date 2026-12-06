@@ -33,7 +33,7 @@ export class BezierControls {
     canvas.addEventListener("pointermove", this.move, options);
     canvas.addEventListener("pointerup", this.release, options);
     canvas.addEventListener("pointercancel", () => void this.cancel(), options);
-    replayPointerModifiers(this.abort.signal, () => !!this.session, this.move);
+    replayPointerModifiers(this.abort.signal, () => !!this.session, this.move, true);
     editor.world.changed.add(this.draw);
   }
   private handles(): Handle[] {
@@ -82,7 +82,7 @@ export class BezierControls {
     const anchor = s.key === "c1" ? s.curve.a : s.curve.b;
     const point = event.shiftKey
       ? penDirection(anchor, p, e.gridSnap ? e.world.spacing : 0)
-      : snapped(e, p, new Set([s.curve.id]), false);
+      : snapped(e, p, new Set([s.curve.id]), event);
     if (event.shiftKey) e.snap = { ...point, label: "45°" };
     const end = s.key === "c1" ? "a" : "b";
     const sketch = event.altKey

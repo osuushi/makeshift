@@ -195,15 +195,19 @@ metadata adopt the device defaults once. Grid settings persist in JSON and porta
 archives, survive renderer reload and geometry Undo/Redo, and do not add Undo steps.
 Changing them marks the document edited; initial default adoption does not.
 
-Settings exposes Min pixels per grid square (default 10 CSS pixels), stored on the
+Settings exposes Min pixels per grid square (default 20 CSS pixels), stored on the
 device with grid defaults under `makeshift.sketch-grid`. Visible major lines remain
 on the configured major lattice, using an integer multiple of its spacing when
 zoom requires thinning. Visible minor spacing is the smallest multiple of the
 configured minor spacing that meets the pixel minimum and divides visible major
 spacing exactly. Incommensurate settings show only the major grid rather than
-moving major lines. Equal grids also draw only major lines. Distance snapping and
-drag increments always use the configured minor spacing, even when its lines
-are hidden. Shift bypasses geometry snaps without subdividing that grid step.
+moving major lines. Equal grids also draw only major lines. Sketch placement and
+point sizing prefer a displayed major intersection within 2 CSS pixels of the
+destination, after feature snaps such as endpoints. Otherwise the grid step is
+the configured minor spacing, even when its lines are hidden. Command uses only
+that logical grid during drawing and during a held sizing drag. Shift bypasses
+geometry snaps and respects the grid toggle. Turning off Snap to grid disables both
+major-corner attraction and rounding to the logical grid.
 With 0.5/10 mm settings,
 zoom can thin minor lines to 1, 2, 2.5, 5 or 10 mm; it never moves major lines to 10.5 mm.
 Canonical modeling grids use the same document spacing and fixed minor snap step,

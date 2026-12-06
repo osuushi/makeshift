@@ -14,6 +14,7 @@ async function tiltedView(page) {
   await chooseTool(page, "Sketch on XY", "sketch-xy");
   await page.keyboard.press("r");
   await drag(page, [-15, -10], [15, 10]);
+  await chooseTool(page, "Select", "select");
   const box = await page.locator("canvas").boundingBox();
   const x = box.x + box.width / 2,
     y = box.y + box.height / 2;

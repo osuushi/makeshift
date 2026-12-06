@@ -77,7 +77,7 @@ export function createGrids(scene: THREE.Scene) {
             ? facing > 0.005
             : !active && facing > 1e-8 && visibility[grid.id].opacity > 0;
       }
-      return sketch.snap;
+      return sketch;
     },
     dispose() {
       axes.dispose();

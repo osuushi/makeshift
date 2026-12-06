@@ -212,8 +212,8 @@ using the ephemeral view Undo contract in [edit lifecycle](edit-lifecycle.md#eph
 
 ### Uniform turntable and explicit roll
 
-Command/Meta + primary drag uses a control radius of half the smaller viewport
-dimension. A press stays pending until movement exceeds the selection drag
+Command/Meta + primary drag, when used for orbit, uses a control radius of half
+the smaller viewport dimension. A press stays pending until movement exceeds the selection drag
 threshold; a completed Command-click toggles selection without exiting the sketch.
 Escape or window blur cancels a pending press. All press locations use the same
 turntable: horizontal motion yaws around the signed world X/Y/Z axis selected by
@@ -310,8 +310,9 @@ drag to the existing orbit gesture. Middle and secondary drags still pan. Comman
 orbit and pinch remain available in either mode. There is no automatic device
 classification. A middle press without a drag never replays a selection click.
 
-Two-finger scrolling pans without leaving the sketch plane. Command-click-and-drag
-invokes turntable rotation and exits sketch mode.
+Two-finger scrolling pans without leaving the sketch plane. With Select active,
+Command-click-and-drag invokes turntable rotation and exits sketch mode. While a
+drawing tool is active, Command uses the logical sketch grid on the canvas.
 Two-finger click-and-drag (secondary-button drag) pans.
 Pinching zooms about the pointer. Pan and zoom retain the current sketch plane;
 orbit exits sketch mode. Camera gestures retain accepted geometry and use the ephemeral view Undo contract.
