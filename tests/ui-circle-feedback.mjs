@@ -52,6 +52,15 @@ export async function circleGridRoute(page) {
   close(circle.radius, 14, "Diagonal creation radius follows the 0.5 mm grid");
   assert.equal(snap.label, "Grid");
   close(Math.hypot(snap.x - circle.center.x, snap.y - circle.center.y), 14, "Grid cue radius");
+
+  const corner = await at(page, 10, 10);
+  await page.mouse.move(corner.x, corner.y);
+  await checkCircleDrag(page, "Major grid", Math.hypot(10, 10));
+  await page.keyboard.down("Meta");
+  await checkCircleDrag(page, "Grid", 14);
+  await page.keyboard.up("Meta");
+  await checkCircleDrag(page, "Major grid", Math.hypot(10, 10));
+  await page.mouse.move(end.x, end.y);
   await page.mouse.up();
   close((await inspect(page)).document.sketches[0].curves[0].radius, 14);
 
@@ -68,6 +77,14 @@ export async function circleGridRoute(page) {
   await page.getByRole("textbox", { name: "Radius", exact: true }).fill("14.25");
   await page.keyboard.press("Enter");
   close((await inspect(page)).document.sketches[0].curves[0].radius, 14.25);
+}
+
+async function checkCircleDrag(page, label, radius) {
+  const { preview, snap } = await inspect(page);
+  const circle = preview.sketches[0].curves[0];
+  assert.equal(snap.label, label);
+  close(circle.radius, radius, `${label} circle radius`);
+  close(Math.hypot(snap.x - circle.center.x, snap.y - circle.center.y), radius, `${label} cue`);
 }
 
 async function snapChecks(page) {

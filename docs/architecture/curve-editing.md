@@ -72,8 +72,10 @@ For a mixed selection, dragging a selected circumference translates the selectio
 select the circle alone for radius editing.
 With grid snapping enabled, creation and circumference drags step the radius by
 the configured minor grid spacing. The grid cue follows the snapped circumference.
-Geometry snaps place the circumference through the target, and explicit radius
-input takes precedence over snapping.
+A visible major-corner snap places the circumference through that corner. Hold
+Command during the drag to use radius steps at the corner. Geometry snaps place
+the circumference through their target, and explicit radius input takes
+precedence over snapping.
 
 The radius field sits outside the circumference along the last radius-drag direction.
 It updates during drawing/resizing; typing, Tab, Enter and blur follow the existing
