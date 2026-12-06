@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { type BrowserWindow, ipcMain } from "electron";
-import type { InspectionView } from "../agent/inspection-protocol.js";
+import type { AgentBenchEdit, InspectionView } from "../agent/inspection-protocol.js";
 
 /** One bounded request to the document renderer, never arbitrary JavaScript evaluation. */
 export function readInspectionView(
@@ -10,7 +10,7 @@ export function readInspectionView(
     acquireScript?: boolean;
     selection?: string;
     settings?: string;
-    openBench?: string;
+    benchEdit?: AgentBenchEdit;
   },
 ): Promise<InspectionView> {
   return new Promise((resolve, reject) => {

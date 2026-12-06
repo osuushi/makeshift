@@ -245,10 +245,9 @@ async function checkAgentBenches(page, query) {
   const initial = await query("bench");
   const original = initial.activeBench;
   const before = await query("inspect");
-  await page.getByRole("button", { name: "New bench", exact: true }).click();
+  const list = await query("new-bench");
   await page.getByRole("tab", { name: "Bench 2", selected: true }).waitFor();
-  await settled(page);
-  const list = await query("bench");
+  assert.deepEqual(await query("bench"), list);
   assert.deepEqual(
     list.benches.map(({ name }) => name),
     ["Bench 1", "Bench 2"],
@@ -256,6 +255,7 @@ async function checkAgentBenches(page, query) {
   assert.notEqual(list.activeBench, original);
   assert.equal(list.editingBench, list.activeBench);
   const beforeRead = await unchanged();
+  assert.equal(beforeRead.document.bodies?.length ?? 0, 0);
   const overview = await query("inspect", `--bench ${original}`);
   assert.equal(overview.bodies[0].id, before.bodies[0].id);
   const detail = await query("inspect", `--bench ${original} ${overview.bodies[0].id}`);
@@ -265,7 +265,7 @@ async function checkAgentBenches(page, query) {
   assert.deepEqual(await query("bench", original), { ...initial, benches: list.benches });
   await page.getByRole("tab", { name: "Bench 1", selected: true }).waitFor();
   assert.deepEqual(await query("inspect"), before);
-  console.log("PASS CLI bench list, inactive geometry inspection and view restoration");
+  console.log("PASS CLI bench creation, list, inactive geometry inspection and view restoration");
 }
 
 async function unchanged() {

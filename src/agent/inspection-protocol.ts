@@ -1,3 +1,4 @@
+import type { BenchEdit } from "../model/benches.js";
 import type { MeasurementTarget } from "../model/measurement.js";
 import type { ApplicationPreferences } from "../preferences/application-preferences.js";
 import type { PlaneFrame, Vector } from "../sketch/planes.js";
@@ -5,6 +6,7 @@ import type { SelectionTarget } from "../sketch/selection-target.js";
 
 export type InspectionCommand =
   | "bench"
+  | "new-bench"
   | "selection"
   | "inspect"
   | "render"
@@ -17,6 +19,7 @@ export interface InspectionRequest {
   entity?: string;
   bench?: string;
 }
+export type AgentBenchEdit = Extract<BenchEdit, { action: "create" | "switch" }>;
 
 export type InspectionTarget =
   | { kind: "tagged-group"; taggedGroup: string }
@@ -55,7 +58,7 @@ declare global {
           acquireScript?: boolean,
           selection?: string,
           settings?: string,
-          openBench?: string,
+          benchEdit?: AgentBenchEdit,
         ) => InspectionView | Promise<InspectionView>,
       ): () => void;
     };

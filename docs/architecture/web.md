@@ -12,6 +12,8 @@ discards the candidate. No provider credentials or Makeshift server are required
 `inspect` action reads accepted geometry by bench ID, with an optional geometry ID.
 `open` switches the editor through the ordinary bench controls so subsequent
 `makeshift_run` calls operate on the opened bench.
+`create` adds and opens a blank bench using the editor's automatic naming. It
+returns the new ID as `activeBench`.
 `makeshift_workspace` lists, reads, writes, appends, copies, moves and removes files
 relative to the drawing's `workspace/`. Directories are implied by file paths.
 UTF-8 and base64 payloads support text and binary data. File edits participate in

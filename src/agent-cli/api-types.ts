@@ -51,7 +51,7 @@ export interface MakeshiftOverview {
     constraints: number; groups: { id: string; kind: "rectangle" }[] }[];
 }
 export interface BenchTab { id: string; name: string }
-/** bench, with or without a bench ID. */
+/** bench and new-bench. */
 export interface MakeshiftBenches { activeBench: string; editingBench: string; benches: BenchTab[] }
 /** inspect --bench BENCH_ID, without a geometry ID. */
 export interface MakeshiftBenchOverview

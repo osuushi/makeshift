@@ -10,7 +10,7 @@ import {
   measurable,
   targetGeometry,
 } from "../agent/inspection-geometry.js";
-import type { InspectionRequest } from "../agent/inspection-protocol.js";
+import type { AgentBenchEdit, InspectionRequest } from "../agent/inspection-protocol.js";
 import type { DocumentOwner } from "../backend/document-owner.js";
 import { readInspectionView } from "./inspection-view.js";
 
@@ -22,10 +22,17 @@ export async function inspectDrawing(
   isCurrent: () => boolean,
 ): Promise<unknown> {
   if (!isCurrent()) throw new Error("The drawing connection changed during inspection.");
-  if (command === "bench") {
-    if (entity !== undefined) {
-      await readInspectionView(window, { openBench: entity });
-      if (!isCurrent()) throw new Error("The drawing connection changed while opening the bench.");
+  if (command === "bench" || command === "new-bench") {
+    const benchEdit: AgentBenchEdit | undefined =
+      command === "new-bench"
+        ? { action: "create" }
+        : entity === undefined
+          ? undefined
+          : { action: "switch", id: entity };
+    if (benchEdit) {
+      await readInspectionView(window, { benchEdit });
+      if (!isCurrent())
+        throw new Error("The drawing connection changed during the bench operation.");
     }
     return benchInventory(owner.drawing, owner.view.editingBench);
   }

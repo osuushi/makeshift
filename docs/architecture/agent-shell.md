@@ -362,6 +362,8 @@ including the active tab and the bench being edited. `makeshift inspect --bench
 BENCH_ID [ID]` reads accepted geometry independently of the viewport. `makeshift
 bench BENCH_ID` opens that tab through the editor's ordinary bench-switch path,
 restoring its saved session view before rendering or modeling.
+`makeshift new-bench` uses the editor's New bench action to create and open an
+automatically named blank bench and returns its ID as `activeBench`.
 
 A narrow preload request/reply reads renderer-owned selection/camera/visibility.
 Requests reject active edits, camera transitions, file operations and a changed accepted

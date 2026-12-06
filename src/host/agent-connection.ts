@@ -86,6 +86,7 @@ export class AgentConnection {
         ![
           "status",
           "bench",
+          "new-bench",
           "preview",
           "selection",
           "inspect",

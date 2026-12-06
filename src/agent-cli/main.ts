@@ -54,6 +54,7 @@ try {
       );
       break;
     case "bench":
+    case "new-bench":
     case "settings":
     case "status":
     case "faces":

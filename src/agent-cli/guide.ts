@@ -34,7 +34,9 @@ Use makeshift bench for the ordered bench names and IDs, the active tab, and the
 bench being edited (which may be a smart-object source). Use makeshift inspect
 --bench BENCH_ID [ID] to read accepted geometry in that bench independently of the
 viewport. Use makeshift bench BENCH_ID to open its tab for rendering or modeling.
-Opening honors the normal tab-switch restrictions and restores that bench's view.
+Use makeshift new-bench to create and open a blank, automatically named bench.
+Both commands use the editor's normal bench controls. Opening an existing bench
+restores its view. Creation is a drawing organization action outside geometry Undo.
 Planes/curves and sketch coordinates
 are explicit; sketch coordinates are local to the supplied plane. Positions and
 camera coordinates are world coordinates. Measurement units accompany each value;
@@ -72,7 +74,7 @@ when users complain about plane clutter, faint planes or accidental selection.
 ${scriptGuide}`;
 
 export const help = `Makeshift — document-bound CAD assistant interface
-Usage: makeshift [help | docs | types | status | bench [BENCH_ID] | selection | select [OPTIONS] [ID...] | inspect [--bench BENCH_ID] [ID] | render | run script.ts | view script.ts | faces | context | settings [JSON]]
+Usage: makeshift [help | docs | types | status | bench [BENCH_ID] | new-bench | selection | select [OPTIONS] [ID...] | inspect [--bench BENCH_ID] [ID] | render | run script.ts | view script.ts | faces | context | settings [JSON]]
 
   preview JSON  Open/control an interactive preview; see the makeshift-previews skill
   help     Show available commands
@@ -80,6 +82,7 @@ Usage: makeshift [help | docs | types | status | bench [BENCH_ID] | selection | 
   types    Print TypeScript declarations for CLI JSON results
   status   Read this drawing's current name, saved/edited state and capabilities
   bench [BENCH_ID]  List drawing benches, or open one by its ID
+  new-bench  Create and open a blank bench, returning its ID as activeBench
   settings [JSON]  Read or patch device-local plane visibility, colors and viewport opacity
   context  Read view context without measurements
   faces    Query all accepted faces with typed surface metadata and visibility

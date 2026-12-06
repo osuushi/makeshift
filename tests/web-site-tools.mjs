@@ -54,7 +54,7 @@ export async function webSiteTools(browser, url) {
     assert.equal(run.changed, true, JSON.stringify(run));
     assert.ok(Math.abs(run.result - Math.PI * 90) < 0.001);
     assert.equal((await inspect(page)).document.bodies.length, 1);
-    await checkWebBenches(page, cad, call);
+    const newBench = await checkWebBenches(page, cad, call);
     await chooseTool(page, "undo", "undo");
     assert.equal((await inspect(page)).document.sketches.length, 0);
     assert.equal(await fs("cat", { path }), source);
@@ -71,9 +71,14 @@ export async function webSiteTools(browser, url) {
     assert.match(failure.error, /rollback/);
     assert.equal((await cad("inspect")).sketches.length, 0);
     const running = cad("run", { source: "while(true){}" });
-    await page.getByRole("button", { name: "Cancel script" }).click();
+    const cancel = page.getByRole("button", { name: "Cancel script" });
+    await cancel.waitFor();
+    assert.match((await call("makeshift_bench", { action: "create" })).error, /current operation/);
+    await cancel.click();
     assert.match((await running).error, /cancel/i);
     await reopenWorkspace(page, fs, path, source);
+    const reopenedBench = await call("makeshift_bench", { action: "inspect", bench: newBench });
+    assert.ok(Math.abs(reopenedBench.sketches[0].profiles[0].area - Math.PI * 16) < 0.001);
   } finally {
     await page.close();
   }
@@ -82,11 +87,12 @@ export async function webSiteTools(browser, url) {
 async function checkWebBenches(page, cad, call) {
   const bench = (action, args = {}) => call("makeshift_bench", { action, ...args });
   const original = (await bench("list")).activeBench;
-  await page.getByRole("button", { name: "New bench", exact: true }).click();
+  const created = await bench("create");
   const secondTab = page.getByRole("tab", { name: "Bench 2", selected: true });
   await secondTab.waitFor();
   await settled(page);
   const listed = await bench("list");
+  assert.deepEqual(listed, created);
   const second = listed.activeBench;
   assert.deepEqual(listed.benches, [
     { id: original, name: "Bench 1" },
@@ -105,9 +111,15 @@ async function checkWebBenches(page, cad, call) {
   );
   assert.match((await bench("open", { bench: "missing" })).error, /Unknown bench ID/);
   assert.equal(await secondTab.count(), 1);
+  const run = await cad("run", {
+    source:
+      'return await makeshift.createSketch({plane:"XY",curves:[{kind:"circle",center:{x:0,y:0},radius:4}]});',
+  });
+  assert.equal(run.changed, true, JSON.stringify(run));
   assert.equal((await bench("open", { bench: original })).editingBench, original);
   await page.getByRole("tab", { name: "Bench 1", selected: true }).waitFor();
   assert.equal((await cad("inspect")).bodies[0].id, body.id);
+  return second;
 }
 
 async function reopenWorkspace(page, fs, path, source) {

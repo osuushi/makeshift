@@ -4,10 +4,11 @@ import {
   inspectionOverview,
   targetGeometry,
 } from "../agent/inspection-geometry.js";
+import type { AgentBenchEdit } from "../agent/inspection-protocol.js";
 import { inspectionView } from "../agent/inspection-view.js";
 import type { BrowserDocuments } from "../model/browser-documents.js";
 import type { WorkspaceCommand } from "../model/workspace-files.js";
-import { openAgentBench } from "../sketch/bench-actions.js";
+import { editAgentBench } from "../sketch/bench-actions.js";
 import type { SketchEditor } from "../sketch/editor.js";
 import { runWebScript } from "./agent-script.js";
 import { webOwner } from "./start.js";
@@ -34,7 +35,7 @@ interface DrawingCommand {
 const drawingDefinition = {
   name: "makeshift_run",
   description:
-    "Inspect the current bench, get the makeshift scripting API types, or run JavaScript against the current bench. Use makeshift_bench to list, inspect or open other benches. Await each makeshift method. Return a JSON value. A successful edit is one Undo step.",
+    "Inspect the current bench, get the makeshift scripting API types, or run JavaScript against the current bench. Use makeshift_bench to list, inspect, open or create benches. Await each makeshift method. Return a JSON value. A successful edit is one Undo step.",
   inputSchema: {
     type: "object",
     additionalProperties: false,
@@ -145,7 +146,7 @@ export function installSiteTools(
 }
 
 interface BenchCommand {
-  action: "list" | "inspect" | "open";
+  action: "list" | "inspect" | "open" | "create";
   bench?: string;
   id?: string;
 }
@@ -154,13 +155,13 @@ function benchTool(editor: SketchEditor, blocked: () => boolean): SiteTool<Bench
   return {
     name: "makeshift_bench",
     description:
-      "List the benches in the current drawing with their stable IDs. Inspect accepted geometry in any bench without leaving the current view. Open a bench to switch the viewport and the target of makeshift_run.",
+      "List the benches in the current drawing with their stable IDs. Inspect accepted geometry in any bench without leaving the current view. Open an existing bench or create a blank one to switch the viewport and the target of makeshift_run.",
     inputSchema: {
       type: "object",
       additionalProperties: false,
       required: ["action"],
       properties: {
-        action: { type: "string", enum: ["list", "inspect", "open"] },
+        action: { type: "string", enum: ["list", "inspect", "open", "create"] },
         bench: { type: "string", description: "Bench ID returned by list, for inspect or open." },
         id: { type: "string", description: "Optional geometry ID to inspect within that bench." },
       },
@@ -169,11 +170,17 @@ function benchTool(editor: SketchEditor, blocked: () => boolean): SiteTool<Bench
     async execute({ action, bench, id }) {
       try {
         if (action === "inspect" && bench) return inspectBench(webOwner.drawing, bench, id);
-        if (action === "open" && bench) {
+        const edit: AgentBenchEdit | undefined =
+          action === "create"
+            ? { action }
+            : action === "open" && bench
+              ? { action: "switch", id: bench }
+              : undefined;
+        if (edit) {
           if (blocked()) throw new Error("Finish the current operation first.");
-          await openAgentBench(editor, bench);
+          await editAgentBench(editor, edit);
         } else if (action !== "list") {
-          throw new Error("Use list, or provide a bench ID with inspect or open.");
+          throw new Error("Use list or create, or provide a bench ID with inspect or open.");
         }
         return benchInventory(webOwner.drawing, webOwner.view.editingBench);
       } catch (error) {
