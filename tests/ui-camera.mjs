@@ -44,6 +44,7 @@ export async function cameraRoute(page, name) {
   await drag(page, [0, 0], [20, 10]);
   const before = await inspect(page);
   const scrollPan = await verifyScrollPan(page, before);
+  await chooseTool(page, "Select", "select");
   await orbitDrag(page, 80, -60);
   await page.waitForFunction(() => window.makeshiftInspect().activePlane === null);
   const rotated = await inspect(page);
