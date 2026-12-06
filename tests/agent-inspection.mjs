@@ -117,6 +117,8 @@ try {
   );
   assert.deepEqual((await inspect(page)).document, before.document);
   assert.deepEqual((await query("selection")).context.camera, selection.context.camera);
+  const offsetMode = page.getByRole("combobox", { name: "Offset mode", exact: true });
+  await offsetMode.waitFor();
   await (await relativeOffsetInput(page)).fill("1");
   const acceptedOffset = (await inspect(page)).preview;
   if (app) {
@@ -133,6 +135,7 @@ try {
   assert.deepEqual((await inspect(page)).document, before.document);
   if (app) {
     await page.getByRole("button", { name: "Offset faces", exact: true }).click();
+    await offsetMode.waitFor();
     await (await relativeOffsetInput(page)).fill("1");
     const preview = (await inspect(page)).preview;
     await writeFile(join(workspace, "modal-acquisition.ts"), "void makeshift.selection;\n");
