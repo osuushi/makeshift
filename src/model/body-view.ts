@@ -3,6 +3,7 @@ import { decoratorPreviewLayer } from "../decorators/preview-compositor.js";
 import type { SketchEditor } from "../sketch/editor.js";
 import { foregroundBodyLayer } from "../sketch/world-foreground.js";
 import { BodyDrawable } from "./body-drawable.js";
+import { cutReferenceEdges } from "./cut-face-reference.js";
 import { SectionStyleSeeds } from "./section-pattern.js";
 import { sectionKeepsBody } from "./section-visibility.js";
 import { visualPreviewView } from "./visual-preview-view.js";
@@ -57,7 +58,10 @@ class BodyView {
       editor.modeling.targets.filter((t) => t.kind === "edge").map((t) => t.edge),
     );
     const hover = editor.modeling.hover;
+    const acceptsCutPlane =
+      editor.interactions.current?.kind === "plane-cut" ? editor.world.planePickerAccept : null;
     for (const [index, body] of bodies.entries()) {
+      const original = accepted.find((source) => source.id === body.id);
       const key = drawingKey(body, index);
       let drawing = drawings.get(key);
       if (drawing && !drawing.reuse(body)) {
@@ -77,13 +81,13 @@ class BodyView {
         kind,
         index,
         body.id,
-        accepted.some((source) => source.id === body.id),
+        !!original,
       );
       drawing.group.visible =
         sectionKeepsBody(body, editor.world.crossSection) &&
         !editor.interactions.current?.visualPreview?.replaces?.includes(body.id) &&
         editor.visibility.visible(body.id) &&
-        (editor.bodiesVisible || !accepted.some((accepted) => accepted.id === body.id));
+        (editor.bodiesVisible || !original);
       drawing.style(
         selectedBodies,
         selectedFaces,
@@ -98,11 +102,14 @@ class BodyView {
       );
       // A finish preview can consume its source edge; preserve the accepted chain highlight.
       const source =
-        editor.interactions.current?.kind === "body-edge-finish"
-          ? (accepted.find((source) => source.id === body.id) ?? body)
-          : body;
+        editor.interactions.current?.kind === "body-edge-finish" ? (original ?? body) : body;
       drawing.highlight(source, selectedEdges, hover?.kind === "edge" ? hover.edge : undefined);
       drawing.sectionVisibility(editor.world.crossSection);
+      drawing.styleCutReferences(
+        drawing.group.visible && acceptsCutPlane
+          ? cutReferenceEdges(body, original, acceptsCutPlane)
+          : undefined,
+      );
       drawing.group.userData.xrayBody = editor.visibility.xray.has(body.id) ? body.id : null;
     }
   };

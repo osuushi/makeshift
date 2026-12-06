@@ -1,7 +1,6 @@
 import type { SketchEditor } from "../sketch/editor.js";
-import { type PlaneFrame, planes } from "../sketch/planes.js";
+import type { PlaneFrame, Point } from "../sketch/planes.js";
 import { type CutFacePicker, pickCutReference } from "./cut-face-reference.js";
-import { planeReference } from "./mirror-reference.js";
 import { MirrorReferenceView } from "./mirror-reference-view.js";
 import { planePatchVertices } from "./plane-interior-pick.js";
 
@@ -36,25 +35,39 @@ export class PlaneCutHover {
     const frame = this.editor.store.data.constructionPlanes?.find(
       (plane) => plane.id === label?.getAttribute("data-plane"),
     )?.frame;
+    const screen = { x: event.clientX, y: event.clientY };
+    const faces = this.faces?.();
     const hit =
       frame && accepts(frame) && !(label instanceof HTMLButtonElement && label.disabled)
         ? { frame, vertices: planePatchVertices(frame, this.editor.world.planeBounds(frame)) }
         : target === this.editor.world.canvas
-          ? pickCutReference(
-              this.editor,
-              { x: event.clientX, y: event.clientY },
-              accepts,
-              this.faces?.(),
-            )
+          ? pickCutReference(this.editor, screen, accepts, faces)
           : null;
-    this.view.show(
-      hit
-        ? { ...planeReference("frame" in hit ? hit.frame : planes.XY), vertices: hit.vertices }
-        : null,
-    );
-    this.visible = !!hit;
+    if (!hit) {
+      this.clear();
+      return;
+    }
+    const vertices =
+      faces && "source" in hit && hit.source.kind === "world-plane" && hit.point
+        ? this.worldPlanePatch(hit.frame, hit.point)
+        : hit.vertices;
+    const cutFace =
+      !!faces && ("surface" in hit || ("source" in hit && hit.source.kind === "face"));
+    this.view.showSurface(vertices, cutFace);
+    this.visible = true;
     this.editor.world.present();
   };
+  private worldPlanePatch(frame: PlaneFrame, center: Point): number[] {
+    // Split and Imprint keep the full grid clickable. Only hover follows the pointer.
+    const world = this.editor.world;
+    const radius = (world.height * 28) / Math.max(1, world.canvas.clientHeight);
+    return planePatchVertices(frame, {
+      minX: center.x - radius,
+      maxX: center.x + radius,
+      minY: center.y - radius,
+      maxY: center.y + radius,
+    });
+  }
   clear = (): void => {
     if (!this.visible) return;
     this.visible = false;

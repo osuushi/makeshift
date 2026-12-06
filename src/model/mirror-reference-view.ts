@@ -11,6 +11,7 @@ import type { MirrorReference } from "./mirror-reference.js";
 export class MirrorReferenceView {
   private group = new THREE.Group();
   private key = "";
+  private surface: { vertices: number[]; depthTest: boolean } | null = null;
   constructor(
     private editor: SketchEditor,
     private hover = false,
@@ -18,6 +19,10 @@ export class MirrorReferenceView {
     editor.world.scene.add(this.group);
   }
   show(reference: MirrorReference | null): void {
+    if (this.hover && reference?.kind === "plane" && reference.vertices) {
+      this.showSurface(reference.vertices, false);
+      return;
+    }
     const key = JSON.stringify([
       reference,
       this.editor.world.height,
@@ -29,6 +34,7 @@ export class MirrorReferenceView {
     if (key === this.key) return;
     this.key = key;
     this.clear();
+    this.surface = null;
     if (!reference) return;
     const reach = this.editor.world.height * 0.4;
     if (reference.kind === "line") this.showLine(reference, reach);
@@ -78,34 +84,41 @@ export class MirrorReferenceView {
     line.renderOrder = 25;
     this.group.add(line);
   }
-  private showPlane(reference: Extract<MirrorReference, { kind: "plane" }>, reach: number): void {
+  showSurface(vertices: number[], depthTest: boolean): void {
+    if (this.surface?.vertices === vertices && this.surface.depthTest === depthTest) return;
+    this.key = "";
+    this.clear();
+    this.surface = { vertices, depthTest };
     const geometry = new THREE.BufferGeometry();
-    const face = this.hover && reference.vertices;
-    if (face) geometry.setAttribute("position", new THREE.Float32BufferAttribute(face, 3));
+    geometry.setAttribute("position", new THREE.Float32BufferAttribute(vertices, 3));
+    this.group.add(this.planeMesh(geometry, depthTest));
+  }
+  private showPlane(reference: Extract<MirrorReference, { kind: "plane" }>, reach: number): void {
+    const mesh = this.planeMesh(new THREE.PlaneGeometry(reach, reach), !this.hover);
+    mesh.position.set(...reference.plane.origin);
+    mesh.quaternion.setFromUnitVectors(
+      new THREE.Vector3(0, 0, 1),
+      new THREE.Vector3(...reference.plane.normal),
+    );
+    this.group.add(mesh);
+  }
+  private planeMesh(geometry: THREE.BufferGeometry, depthTest: boolean): THREE.Mesh {
     const mesh = new THREE.Mesh(
-      face ? geometry : new THREE.PlaneGeometry(reach, reach),
+      geometry,
       new THREE.MeshBasicMaterial({
         color: this.hover ? "#1676d2" : "#a66a16",
         transparent: true,
         opacity: this.hover ? 0.4 : 0.16,
-        depthTest: !this.hover,
+        depthTest,
         side: THREE.DoubleSide,
         depthWrite: false,
       }),
     );
-    if (!face) {
-      geometry.dispose();
-      mesh.position.set(...reference.plane.origin);
-      mesh.quaternion.setFromUnitVectors(
-        new THREE.Vector3(0, 0, 1),
-        new THREE.Vector3(...reference.plane.normal),
-      );
-    }
     // References can coincide with the section plane; camera-space clipping
     // loses the coplanar tolerance and tears their fill into horizontal bands.
     stableClipping(mesh.material);
     mesh.renderOrder = 25;
-    this.group.add(mesh);
+    return mesh;
   }
   private clear(): void {
     for (const child of this.group.children) {

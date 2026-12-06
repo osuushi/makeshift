@@ -4,6 +4,7 @@ import { LineGeometry } from "three/addons/lines/LineGeometry.js";
 import { LineMaterial } from "three/addons/lines/LineMaterial.js";
 import type { SketchEditor } from "../sketch/editor.js";
 import type { PlaneFrame } from "../sketch/planes.js";
+import { stableClipping } from "../sketch/stable-clipping.js";
 import type { BodyGeometry, Edge, Face } from "./body.js";
 import { featureEdges } from "./feature-edges.js";
 import { planePatchVertices } from "./plane-interior-pick.js";
@@ -22,13 +23,13 @@ export class PlaneCutView {
     for (const { body, faces } of bodies) {
       const selected = body.faces.filter((face) => !faces || faces.includes(face.id));
       for (const face of selected) {
-        const mesh = this.surface(face.vertices, "#287cbd", 0.16);
+        const mesh = this.surface(face.vertices, "#287cbd", 0.16, true);
         mesh.userData.planeCutTarget = { body: body.id, face: face.id };
         this.targets.add(mesh);
       }
       const boundaries = new Set(selected.flatMap((face) => face.edges));
       for (const edge of featureEdges(body).filter((edge) => boundaries.has(edge.id)))
-        this.targets.add(this.line(edge.points, "#287cbd", 1.5, 0.65));
+        this.targets.add(this.line(edge.points, "#287cbd", 1.5, 0.65, true));
     }
   }
   showCutter(frame: PlaneFrame | null, surface?: { body: BodyGeometry; face: Face }): void {
@@ -64,40 +65,55 @@ export class PlaneCutView {
       for (const object of group.children)
         if (object instanceof Line2) object.material.resolution.set(width, height);
   }
-  private surface(vertices: readonly number[], color: string, opacity: number): THREE.Mesh {
+  private surface(
+    vertices: readonly number[],
+    color: string,
+    opacity: number,
+    depthTest = false,
+  ): THREE.Mesh {
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute("position", new THREE.Float32BufferAttribute(vertices, 3));
     const mesh = new THREE.Mesh(
       geometry,
-      new THREE.MeshBasicMaterial({
-        color,
-        opacity,
-        transparent: true,
-        depthTest: false,
-        depthWrite: false,
-        side: THREE.DoubleSide,
-      }),
+      stableClipping(
+        new THREE.MeshBasicMaterial({
+          color,
+          opacity,
+          transparent: true,
+          depthTest,
+          depthWrite: false,
+          side: THREE.DoubleSide,
+        }),
+      ),
     );
     mesh.renderOrder = 8;
     return mesh;
   }
-  private line(points: readonly number[], color: string, width: number, opacity: number): Line2 {
+  private line(
+    points: readonly number[],
+    color: string,
+    width: number,
+    opacity: number,
+    depthTest = false,
+  ): Line2 {
     const geometry = new LineGeometry();
     geometry.setPositions([...points]);
     const line = new Line2(
       geometry,
-      new LineMaterial({
-        color,
-        linewidth: width,
-        opacity,
-        transparent: opacity < 1,
-        depthTest: false,
-        depthWrite: false,
-        resolution: new THREE.Vector2(
-          this.editor.world.canvas.clientWidth,
-          this.editor.world.canvas.clientHeight,
-        ),
-      }),
+      stableClipping(
+        new LineMaterial({
+          color,
+          linewidth: width,
+          opacity,
+          transparent: opacity < 1,
+          depthTest,
+          depthWrite: false,
+          resolution: new THREE.Vector2(
+            this.editor.world.canvas.clientWidth,
+            this.editor.world.canvas.clientHeight,
+          ),
+        }),
+      ),
     );
     line.renderOrder = 10;
     return line;
