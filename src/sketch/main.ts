@@ -88,16 +88,15 @@ app.innerHTML = `<div id="world"></div><div id="overlay"></div>
     <div class="exchange-menus" role="group" aria-label="Import and export"></div>
     <div class="toolbar-preferences"></div>
   </header>
-  <footer class="workspace-footer"><div class="status" role="status"></div><div class="navigation-hint">Two-finger scroll · pan &nbsp; ⌘-drag · orbit &nbsp; Pinch · zoom &nbsp; Hold · choose overlap</div></footer>`;
+  <footer class="workspace-footer"><div class="navigation-hint">Two-finger scroll · pan &nbsp; ⌘-drag · orbit &nbsp; Pinch · zoom &nbsp; Hold · choose overlap</div></footer>`;
 const host = app.querySelector<HTMLElement>("#world"),
-  overlay = app.querySelector<HTMLElement>("#overlay"),
-  status = app.querySelector<HTMLElement>(".status");
-if (!host || !overlay || !status) throw new Error("Missing viewport elements");
+  overlay = app.querySelector<HTMLElement>("#overlay");
+if (!host || !overlay) throw new Error("Missing viewport elements");
 const panes = new EditorPanes(app);
 const numeric = new NumericEdit(),
   world = new World(host, overlay),
   editor = new SketchEditor(world, numeric);
-installWorkspaceStatus(editor, app, status);
+installWorkspaceStatus(editor, app, panes.status);
 installPlaneBounds(editor);
 const decorators = new DecoratorPanel(
   editor,
@@ -229,7 +228,7 @@ const overlaps = new OverlapInput(editor, (plane) => constructionPlanes.select(p
 const planeCuts = new PlaneCutControls(editor, overlay, constructionPlanes.picker, entities);
 const disposePlaneEntry = planeEntryTools(editor);
 const disposeSettings = installSettings(editor, app);
-const disposePaneControls = panes.mountControls(editor, entities.element, status);
+const disposePaneControls = panes.mountControls(editor, entities.element);
 const disposeHost =
   import.meta.env.MODE === "web" && documents
     ? (await import("../web/chrome.js")).installWebChrome(editor, app, documents)

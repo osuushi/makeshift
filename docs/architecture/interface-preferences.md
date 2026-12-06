@@ -252,6 +252,7 @@ and doubles as its drag handle. While dragging, the docks show their drop areas
 and the active dock marks the exact insertion gap. Drop onto a closed dock’s edge tab to reopen it,
 or over the canvas to float.
 Pane titles use the widget drag texture as a horizontal strip that fades toward the label.
+Status hints and dismissible errors wrap in the shared pane body beneath the title.
 The Makeshift wordmark opens File / Edit. When the left dock is closed, a logo button in the toolbar opens the same menu.
 The ellipsis menu moves, floats or hides the pane. Its “Show in this dock” group brings
 other panes into that column. An empty dock offers an Add pane picker.

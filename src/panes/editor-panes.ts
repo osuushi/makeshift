@@ -62,9 +62,8 @@ export class EditorPanes extends WorkspacePanes {
   private slot(title: string, place: "left" | "right", height: number) {
     return this.register({ id: title, title, place, height }).body;
   }
-  mountControls(editor: SketchEditor, entities: HTMLElement, status: HTMLElement) {
+  mountControls(editor: SketchEditor, entities: HTMLElement) {
     this.entities.append(entities);
-    this.status.append(status);
     this.mountOrientation();
     const disposeTools = installToolSurfaces(editor, this.app, this.tools);
     const widget = new DecoratorSelectionWidget(editor, editor.world.overlay, () =>

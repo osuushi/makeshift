@@ -39,14 +39,12 @@ canvas {
 }
 .origin,
 .axis,
-.status,
 .navigation-hint {
   background: var(--canvas);
   border-radius: 4px;
 }
 .origin,
 .axis,
-.status,
 .navigation-hint {
   padding: 2px 4px;
 }
@@ -109,11 +107,6 @@ button:focus-visible {
   gap: 8px 24px;
   pointer-events: none;
 }
-.status {
-  max-width: 100%;
-  color: var(--muted);
-  font-size: 12px;
-}
 .navigation-hint {
   max-width: 100%;
   margin-left: auto;
@@ -125,30 +118,4 @@ button:focus-visible {
   .navigation-hint {
     display: none;
   }
-  .status {
-    right: 26px;
-  }
-}
-
-.status.error-feedback {
-  /* Keep failures and their dismiss button above the toolbox and its flyouts. */
-  z-index: 21;
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  max-width: min(440px, 100%);
-  padding: 8px 10px;
-  color: var(--danger);
-  background: var(--surface);
-  border: 1px solid var(--danger);
-  border-radius: 7px;
-  pointer-events: auto;
-}
-.dismiss-feedback {
-  flex: none;
-  padding: 0 3px;
-  border: 0;
-  background: transparent;
-  box-shadow: none;
-  line-height: 1.2;
 }
