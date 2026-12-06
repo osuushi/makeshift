@@ -123,7 +123,7 @@
 .pane-title::after {
   content: "";
   mask-image: linear-gradient(to right, transparent, #000 21%, #000 79%, transparent);
-  flex: 1 1 24px;
+  flex: 1;
   min-width: 0;
   height: 12px;
   margin-left: 6px;
