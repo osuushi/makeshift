@@ -11,7 +11,11 @@ async function preview(a, page) {
   );
 }
 async function preset(a, page, label, value) {
-  await a.run(() => page.getByRole("combobox", { name: label, exact: true }).selectOption(value));
+  const control = page.getByRole("combobox", { name: label, exact: true });
+  await a.run(async () => {
+    await control.hover();
+    await control.selectOption(value);
+  });
   await preview(a, page);
 }
 
@@ -37,13 +41,17 @@ export async function threads(page, c, a) {
   await a.tool("threads");
   await preview(a, page);
   await c.hold(0.7);
+  await a.button("Show Decorators pane");
   await preset(a, page, "Preset", "fdm-coarse");
+  // Leave the compact dock overlay before picking the hole behind it.
+  await a.hover([-14, -4, 4], 0.2);
   await page.keyboard.press("Escape");
   // Far inner wall is visible through the top opening from the ground view.
   await a.click([8, 4, 13]);
   assert.ok((await a.state()).modelingSelection.some((target) => target.kind === "face"));
   await a.tool("threads");
   await preview(a, page);
+  await a.button("Show Decorators pane");
   await preset(a, page, "Preset", "fdm-coarse");
   await preset(a, page, "Cut into", "hole");
   const state = await a.state();
@@ -61,6 +69,7 @@ export async function threads(page, c, a) {
       .faces.find((f) => f.id === target.face).cylinder;
   });
   assert.ok(Math.abs(supports[0].radius - supports[1].radius) < 1e-6);
+  await a.hover([0, 0, 0], 0.2);
 }
 
 export async function knurling(page, c, a) {
@@ -68,6 +77,7 @@ export async function knurling(page, c, a) {
   await a.tool("knurling");
   await preview(a, page);
   await c.hold(0.8);
+  await a.button("Show Decorators pane");
   await preset(a, page, "Preset", "coarse");
   await c.hold(0.8);
   await preset(a, page, "Preset", "fine");
@@ -75,4 +85,5 @@ export async function knurling(page, c, a) {
   assert.equal(state.document.decorators[0].definition, "freac.knurling");
   assert.equal(state.document.decorators[0].settings.preset, "fine");
   assert.deepEqual(state.document.bodies, original);
+  await a.hover([0, 0, 0], 0.2);
 }
