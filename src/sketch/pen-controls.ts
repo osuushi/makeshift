@@ -53,7 +53,12 @@ export class PenControls {
       },
       options,
     );
-    replayPointerModifiers(this.abort.signal, () => !!this.lease, this.move);
+    replayPointerModifiers(
+      this.abort.signal,
+      (pointer) => !!this.press || pointer.target === canvas,
+      this.move,
+      true,
+    );
     onModelKeydown(
       (event) => {
         if (event.defaultPrevented || editor.tool !== "pen" || event.key !== "Enter") return;
@@ -80,7 +85,7 @@ export class PenControls {
     if (!plane) return null;
     const point = e.world.pointAt(plane, event.clientX, event.clientY);
     if (!point) return null;
-    const placement = snapped(e, point, new Set(), event.shiftKey);
+    const placement = snapped(e, point, new Set(), event);
     const constrained =
       event.shiftKey && this.last
         ? penDirection(this.last.point, placement, e.gridSnap ? e.world.spacing : 0)
@@ -99,7 +104,6 @@ export class PenControls {
     if (
       e.tool !== "pen" ||
       event.button !== 0 ||
-      event.metaKey ||
       event.ctrlKey ||
       !e.world.active ||
       e.world.cameraTransitioning ||
@@ -134,8 +138,13 @@ export class PenControls {
     const screen = { x: event.clientX, y: event.clientY };
     const near = (a: PenAnchor | null) =>
       a && distance(e.world.projectLocal(sketch.plane, a.point), screen) < 8;
-    const adjusting = !!near(this.last);
-    const closing = !event.shiftKey && !adjusting && !!this.first?.endpoint && !!near(this.first);
+    const adjusting = !event.metaKey && !!near(this.last);
+    const closing =
+      !event.metaKey &&
+      !event.shiftKey &&
+      !adjusting &&
+      !!this.first?.endpoint &&
+      !!near(this.first);
     this.press = {
       pointer: event.pointerId,
       screen,
@@ -158,7 +167,15 @@ export class PenControls {
     const e = this.editor,
       s = this.sketch,
       p = this.press;
-    if (e.tool !== "pen" || !s || !this.lease || this.lease.phase !== "editing") return;
+    if (e.tool !== "pen") return;
+    if (!s || !this.lease) {
+      if (!e.world.active || e.blocked || e.world.cameraTransitioning) return;
+      e.hover = null;
+      this.anchor(event);
+      e.world.requestDraw();
+      return;
+    }
+    if (this.lease.phase !== "editing") return;
     event.stopImmediatePropagation();
     if (!p) {
       this.preview = this.anchor(event);
@@ -172,7 +189,7 @@ export class PenControls {
       if (!raw) return;
       const handle = event.shiftKey
         ? penDirection(p.anchor.point, raw, e.gridSnap ? e.world.spacing : 0)
-        : snapped(e, raw, new Set(), false);
+        : snapped(e, raw, new Set(), event);
       if (event.shiftKey) e.snap = { ...handle, label: "45°" };
       const shaped = penHandles(p.anchor, handle, event.altKey);
       p.anchor = p.adjusting ? { ...shaped, incoming: p.anchor.incoming, smooth: false } : shaped;

@@ -1,11 +1,12 @@
 import { defaultSketchGrid, type SketchGrid, validateSketchGrid } from "../sketch/grid-settings.js";
 
 const key = "makeshift.sketch-grid";
+const defaultMinPixels = 20;
 let cached: { grid: SketchGrid; minPixels: number } | undefined;
 const listeners = new Set<() => void>();
 export function sketchGridPreferences(): { grid: SketchGrid; minPixels: number } {
   if (!cached) {
-    cached = { grid: { ...defaultSketchGrid }, minPixels: 10 };
+    cached = { grid: { ...defaultSketchGrid }, minPixels: defaultMinPixels };
     try {
       const stored = JSON.parse(localStorage.getItem(key) ?? "null");
       if (stored) {
@@ -17,7 +18,7 @@ export function sketchGridPreferences(): { grid: SketchGrid; minPixels: number }
       /* Storage is optional; malformed preferences use built-in defaults. */
     }
   }
-  return structuredClone(cached ?? { grid: { ...defaultSketchGrid }, minPixels: 10 });
+  return structuredClone(cached ?? { grid: { ...defaultSketchGrid }, minPixels: defaultMinPixels });
 }
 export function saveSketchGridDefaults(grid: SketchGrid): void {
   validateSketchGrid(grid);

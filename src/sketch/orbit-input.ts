@@ -53,7 +53,10 @@ class OrbitDrag {
     )
       return;
     if (event.metaKey && this.world.transformBoxContains?.(event.clientX, event.clientY)) return;
-    const commandOrbit = event.button === 0 && event.metaKey;
+    const commandOrbit =
+      event.button === 0 &&
+      event.metaKey &&
+      !(event.target === this.world.canvas && this.world.usesCommandForDrawing());
     const mouseOrbit = controlMode() === "mouse" && event.button === 1 && event.shiftKey;
     if ((!commandOrbit && !mouseOrbit) || !this.onViewport(event.target)) return;
     consume(event);

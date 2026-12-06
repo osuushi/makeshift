@@ -68,8 +68,10 @@ export class World {
   } = () => ({ sketches: [], visibility: "", visible: () => false });
   height = 80;
   spacing = 1;
+  visibleMajorSpacing = 10;
   sketchGrid: () => import("./grid-settings.js").SketchGrid | undefined = () => undefined;
   canNavigate = () => true;
+  usesCommandForDrawing = () => false;
   canExitWorkspace = () => true;
   transformBoxContains: ((x: number, y: number) => boolean) | null = null;
   canEnterSketch = () => true;
@@ -158,7 +160,7 @@ export class World {
       performance.now(),
       matchMedia("(prefers-reduced-motion: reduce)").matches,
     );
-    this.spacing = this.grids.update(
+    const { snap, major } = this.grids.update(
       this.camera,
       this.target,
       this.height,
@@ -167,6 +169,8 @@ export class World {
       this.canonicalVisibility.states,
       this.sketchGrid(),
     );
+    this.spacing = snap;
+    this.visibleMajorSpacing = major;
     updateViewClipping(this, this.sketchClip);
     for (const listener of this.changed) listener();
     this.present();

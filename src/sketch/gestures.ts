@@ -48,7 +48,7 @@ export class PointerGestures implements DragQuantityEdit {
     const previous = this.drag.quantities[quantity];
     this.drag.quantities[quantity] = value;
     try {
-      const candidate = updateDrag(this.editor, this.drag, this.drag.lastPoint, this.drag.bypass);
+      const candidate = updateDrag(this.editor, this.drag, this.drag.lastPoint);
       validateSketch(candidate, false);
       this.submit(candidate);
       this.drag.valid = true;
@@ -141,7 +141,7 @@ export class PointerGestures implements DragQuantityEdit {
     );
     if (!point) return;
     drag.lastPoint = point;
-    drag.bypass = event.shiftKey;
+    drag.modifiers = { shiftKey: event.shiftKey, metaKey: event.metaKey };
     drag.symmetric = event.altKey;
     editor.pointer = { x: event.clientX, y: event.clientY };
     drag.moved ||= distance(drag.screen, { x: event.clientX, y: event.clientY }) > drag.threshold;
@@ -153,7 +153,7 @@ export class PointerGestures implements DragQuantityEdit {
       editor.selectionBox = { a: drag.screen, b: { x: event.clientX, y: event.clientY } };
     else {
       try {
-        const candidate = updateDrag(editor, drag, point, event.shiftKey);
+        const candidate = updateDrag(editor, drag, point);
         validateSketch(candidate, false);
         this.submit(candidate);
         drag.valid = true;
@@ -168,7 +168,9 @@ export class PointerGestures implements DragQuantityEdit {
     editor.refresh();
   };
   private modifiers = (event: KeyboardEvent): void => {
-    if (!["Alt", "Shift"].includes(event.key) || !this.editor.pointer) return;
+    const tracksMeta = this.drag || this.editor.world.usesCommandForDrawing();
+    if (!(event.key === "Meta" && tracksMeta) && !["Alt", "Shift"].includes(event.key)) return;
+    if (!this.editor.pointer) return;
     const pointer = this.editor.pointer;
     this.move(
       new PointerEvent("pointermove", {
@@ -177,6 +179,8 @@ export class PointerGestures implements DragQuantityEdit {
         clientY: pointer.y,
         altKey: event.altKey,
         shiftKey: event.shiftKey,
+        metaKey: event.metaKey,
+        ctrlKey: event.ctrlKey,
       }),
     );
   };

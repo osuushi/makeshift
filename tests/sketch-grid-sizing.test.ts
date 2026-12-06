@@ -1,10 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { sketchGridPreferences } from "../src/preferences/sketch-grid.js";
+import type { SketchEditor } from "../src/sketch/editor.js";
 import { defaultSketchGrid, visibleSketchGrid } from "../src/sketch/grid-settings.js";
+import { type Point, planes } from "../src/sketch/planes.js";
+import { snapped } from "../src/sketch/snapping.js";
 
-test("fresh grid preferences default to a 10 pixel minimum", () => {
-  assert.equal(sketchGridPreferences().minPixels, 10);
+test("fresh grid preferences default to a 20 pixel minimum", () => {
+  assert.equal(sketchGridPreferences().minPixels, 20);
 });
 
 test("visible grids meet the pixel minimum and major lines align with minor lines", () => {
@@ -29,6 +32,40 @@ test("visible grids meet the pixel minimum and major lines align with minor line
       }
     }
   }
+});
+
+test("sketch snapping prefers rendered major intersections within a circular CSS-pixel radius", () => {
+  const layout = visibleSketchGrid(defaultSketchGrid, 1.6, 20);
+  const state = {
+    world: {
+      activeFrame: planes.XY,
+      spacing: layout.snap,
+      visibleMajorSpacing: layout.major,
+      height: 100,
+      canvas: { clientHeight: 160 },
+      projectLocal: (_frame: unknown, point: Point) => ({ x: 1.6 * point.x, y: -1.6 * point.y }),
+    },
+    store: { data: { sketches: [] } },
+    gridSnap: true,
+    snap: null,
+  };
+  const editor = state as unknown as SketchEditor;
+  const excluded = new Set<string>();
+  const near = { x: 21.1, y: -20.4 };
+  const ordinary = { shiftKey: false, metaKey: false };
+  assert.deepEqual(snapped(editor, near, excluded, ordinary), { x: 20, y: -20 });
+  assert.deepEqual(snapped(editor, near, excluded, { ...ordinary, metaKey: true }), {
+    x: 21,
+    y: -20.5,
+  });
+  // Each axis is within 2 CSS px, but the diagonal is outside the capture radius.
+  const diagonal = { x: 21, y: -21 };
+  assert.deepEqual(snapped(editor, diagonal, excluded, ordinary), diagonal);
+  const hidden = { x: 10.5, y: -20 };
+  assert.deepEqual(snapped(editor, hidden, excluded, ordinary), hidden);
+  state.gridSnap = false;
+  const free = { x: 20.6, y: -20.6 };
+  assert.deepEqual(snapped(editor, free, excluded, ordinary), free);
 });
 
 test("zoom thins minor lines without moving the configured major lattice", () => {

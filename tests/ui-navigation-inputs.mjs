@@ -15,6 +15,7 @@ export async function navigationInputRoute(page, name) {
   const drawn = await navigationIdle(page);
   const sketchSelection = [{ kind: "sketch", sketch: drawn.document.sketches[0].id }];
   await planarNavigation(page);
+  await chooseTool(page, "Select", "select");
   // Real input verifies the camera-to-editor handoff and its navigation history boundary.
   const exited = await navigationRoundTrip(
     page,

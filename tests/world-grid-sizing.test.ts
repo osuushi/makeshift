@@ -19,11 +19,11 @@ test("modeling grids and snap step follow document grid sizes", () => {
       { minor: 2, major: 20 },
       { minor: 5, major: 50 },
     ]) {
-      const snap = grids.update(camera, new THREE.Vector3(), 40, null, 800, visibility, {
+      const layout = grids.update(camera, new THREE.Vector3(), 40, null, 800, visibility, {
         ...defaultSketchGrid,
         ...size,
       });
-      assert.equal(snap, size.minor);
+      assert.equal(layout.snap, size.minor);
       const meshes = scene.children.filter(
         (child): child is THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial> =>
           child instanceof THREE.Mesh && child.userData.coordinateGrid && child.renderOrder === -10,
@@ -31,7 +31,8 @@ test("modeling grids and snap step follow document grid sizes", () => {
       assert.equal(meshes.length, 3);
       for (const mesh of meshes) {
         assert.equal(mesh.material.uniforms.spacing.value, size.minor);
-        assert.equal(mesh.material.uniforms.majorSpacing.value, size.major);
+        assert.equal(layout.major, size.major);
+        assert.equal(mesh.material.uniforms.majorSpacing.value, layout.major);
       }
     }
   } finally {
