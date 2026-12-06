@@ -8,6 +8,9 @@ The page registers `makeshift_run` for inspection, on-demand API types and JavaS
 through the existing document owner's script transaction. Each run uses an isolated QuickJS
 worker with JSON modeling calls and commits as one Undo step. Cancellation or failure
 discards the candidate. No provider credentials or Makeshift server are required.
+`makeshift_visibility` takes an `action` of `hide` or `show` and a list of sketch or
+body `ids` from inspection. It changes the active view and returns the resulting
+visibility of those entities. Visibility is outside geometry Undo and drawing saves.
 `makeshift_workspace` lists, reads, writes, appends, copies, moves and removes files
 relative to the drawing's `workspace/`. Directories are implied by file paths.
 UTF-8 and base64 payloads support text and binary data. File edits participate in

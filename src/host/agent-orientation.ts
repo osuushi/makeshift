@@ -50,6 +50,7 @@ export async function prepareOrientation(
         "status",
         "selection",
         "select",
+        "visibility",
         "inspect",
         "render",
         "run",

@@ -10,7 +10,15 @@ export type InspectionCommand =
   | "select"
   | "faces"
   | "context"
-  | "settings";
+  | "settings"
+  | "visibility";
+export interface VisibilityCommand {
+  action: "hide" | "show";
+  ids: string[];
+}
+export interface VisibilityResult {
+  entities: { id: string; visible: boolean }[];
+}
 export type InspectionTarget =
   | { kind: "tagged-group"; taggedGroup: string }
   | { kind: "plane"; plane: string }
@@ -38,6 +46,7 @@ export interface InspectionView {
   clipping: { kind: "visual"; plane: PlaneFrame; equations: number[][] } | null;
   preferences?: ApplicationPreferences;
   image?: { data: string; width: number; height: number };
+  visibility?: VisibilityResult;
 }
 declare global {
   interface Window {
@@ -48,6 +57,7 @@ declare global {
           acquireScript?: boolean,
           selection?: string,
           settings?: string,
+          visibility?: string,
         ) => InspectionView | Promise<InspectionView>,
       ): () => void;
     };

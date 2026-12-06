@@ -20,18 +20,23 @@ export async function inspectDrawing(
   entity: string | undefined,
   directory: string,
   isCurrent: () => boolean,
-  readView: (render: boolean, selection?: string, settings?: string) => Promise<InspectionView> = (
-    render,
-    selection,
-    settings,
-  ) => readInspectionView(window, render, false, selection, settings),
+  readView: (
+    render: boolean,
+    selection?: string,
+    settings?: string,
+    visibility?: string,
+  ) => Promise<InspectionView> = (render, selection, settings, visibility) =>
+    readInspectionView(window, render, false, selection, settings, visibility),
 ): Promise<unknown> {
   if (!isCurrent()) throw new Error("The drawing connection changed during inspection.");
   if (command === "select" && entity === undefined) throw new Error("Missing selection arguments.");
+  if (command === "visibility" && entity === undefined)
+    throw new Error("Missing visibility arguments.");
   const view = await readView(
     command === "render",
     command === "select" ? entity : undefined,
     command === "settings" ? entity : undefined,
+    command === "visibility" ? entity : undefined,
   );
   const document = owner.view.data;
   const check = () => {
@@ -39,6 +44,7 @@ export async function inspectDrawing(
       throw new Error("The drawing changed during inspection. Run the command again.");
   };
   check();
+  if (command === "visibility") return view.visibility;
   const { image, ...context } = view;
   if (command === "settings") return view.preferences;
   if (command === "faces") return { units: "mm", faces: queryFaces(document, view) };

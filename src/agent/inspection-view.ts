@@ -9,6 +9,7 @@ import { toolCatalog } from "../tools/catalog.js";
 import { frameSummary } from "./inspection-fields.js";
 import type { InspectionTarget, InspectionView } from "./inspection-protocol.js";
 import { changeAgentSelection } from "./selection-command.js";
+import { changeAgentVisibility } from "./visibility-command.js";
 
 /** Reads UI-owned selection/camera only; geometry is read from the host's owner. */
 export function inspectionView(editor: SketchEditor, render: boolean): InspectionView {
@@ -98,27 +99,33 @@ function captureViewport(editor: SketchEditor): NonNullable<InspectionView["imag
 
 export function installInspection(editor: SketchEditor): () => void {
   return (
-    window.makeshiftInspection?.onRequest(async (render, acquireScript, selection, settings) => {
-      let result: InspectionView | undefined;
-      const completed = await toolCatalog(editor).activate({
-        reason: () => null,
-        run: () => {
-          let view = inspectionView(editor, render);
-          if (selection !== undefined) {
-            changeAgentSelection(editor, selection);
-            view = inspectionView(editor, render);
-          }
-          if (settings !== undefined) {
-            configurePreferences(settings);
-            view = inspectionView(editor, render);
-          }
-          if (acquireScript) editor.store.scriptState(true);
-          result = view;
-        },
-      });
-      if (!completed || !result)
-        throw new Error(editor.message || "The current edit could not complete.");
-      return result;
-    }) ?? (() => {})
+    window.makeshiftInspection?.onRequest(
+      async (render, acquireScript, selection, settings, visibility) => {
+        if (visibility !== undefined) {
+          const result = changeAgentVisibility(editor, JSON.parse(visibility));
+          return { ...inspectionView(editor, false), visibility: result };
+        }
+        let result: InspectionView | undefined;
+        const completed = await toolCatalog(editor).activate({
+          reason: () => null,
+          run: () => {
+            let view = inspectionView(editor, render);
+            if (selection !== undefined) {
+              changeAgentSelection(editor, selection);
+              view = inspectionView(editor, render);
+            }
+            if (settings !== undefined) {
+              configurePreferences(settings);
+              view = inspectionView(editor, render);
+            }
+            if (acquireScript) editor.store.scriptState(true);
+            result = view;
+          },
+        });
+        if (!completed || !result)
+          throw new Error(editor.message || "The current edit could not complete.");
+        return result;
+      },
+    ) ?? (() => {})
   );
 }

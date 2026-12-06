@@ -100,7 +100,8 @@ export class DocumentSession {
         entity,
         directory,
         () => !this.busy && this.window === window && agent.workspace.root === root,
-        (render, selection, settings) => this.readView(render, false, selection, settings),
+        (render, selection, settings, visibility) =>
+          this.readView(render, false, selection, settings, visibility),
       );
     };
     agent.workspace.changed = () => this.update();
@@ -131,9 +132,10 @@ export class DocumentSession {
     acquireScript = false,
     selection?: string,
     settings?: string,
+    visibility?: string,
   ): Promise<InspectionView> {
     if (!this.window) throw new Error("Drawing window closed");
-    return readInspectionView(this.window, render, acquireScript, selection, settings);
+    return readInspectionView(this.window, render, acquireScript, selection, settings, visibility);
   }
   private send(method: string, value: unknown): void {
     if (this.window && !this.window.isDestroyed()) this.window.webContents.send(method, value);

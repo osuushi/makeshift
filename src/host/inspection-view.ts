@@ -9,6 +9,7 @@ export function readInspectionView(
   acquireScript = false,
   selection?: string,
   settings?: string,
+  visibility?: string,
 ): Promise<InspectionView> {
   return new Promise((resolve, reject) => {
     const id = randomUUID();
@@ -52,6 +53,7 @@ export function readInspectionView(
       acquireScript,
       selection,
       settings,
+      visibility,
     });
   });
 }
