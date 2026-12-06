@@ -5,15 +5,20 @@ import type { SketchEditor } from "./editor.js";
 export function installWorkspaceStatus(
   editor: SketchEditor,
   app: HTMLElement,
-  status: HTMLElement,
+  body: HTMLElement,
 ): void {
+  const status = document.createElement("div");
+  status.className = "status";
+  status.setAttribute("role", "status");
   const text = document.createElement("span");
   const dismiss = document.createElement("button");
   dismiss.type = "button";
   dismiss.className = "dismiss-feedback";
-  dismiss.textContent = "×";
+  dismiss.innerHTML =
+    '<svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="m4 4 8 8m0-8-8 8"/></svg>';
   dismiss.setAttribute("aria-label", "Dismiss error");
-  status.replaceChildren(text, dismiss);
+  status.append(text, dismiss);
+  body.append(status);
   const clear = (): void => {
     if (!editor.message) return;
     editor.message = "";

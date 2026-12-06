@@ -95,6 +95,7 @@ export function paintPane(p: Pane, app: HTMLElement) {
     if (option) option.text = state.autoHide ? "Keep visible when empty" : "Hide when empty";
   }
   const natural = !floating && p.options.fitContent && state.height === p.options.height;
+  root.classList.toggle("fit-content", !state.folded && Boolean(natural));
   root.style.height = state.folded || natural ? "auto" : `${state.height}px`;
   if (floating) {
     const width = Math.min(app.clientWidth, Math.max(186, state.width));

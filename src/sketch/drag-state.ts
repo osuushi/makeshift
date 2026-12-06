@@ -1,5 +1,3 @@
-import { appendCircle } from "./circle-edit.js";
-import { attachmentSnap } from "./creation-links.js";
 import {
   type EditingGroup,
   type Endpoint,
@@ -8,12 +6,10 @@ import {
   type Sketch,
   type SketchDocument,
 } from "./document.js";
+import { createDragGeometry } from "./drag-creation.js";
 import type { SketchEditor } from "./editor.js";
-import { rectangle } from "./geometry.js";
-import { appendLine } from "./line-edit.js";
 import { pickCandidates } from "./picking.js";
 import type { Point } from "./planes.js";
-import { add } from "./point-math.js";
 import { pointKey } from "./point-query.js";
 import { chosenPoints } from "./point-selection.js";
 import { pointerDragThreshold } from "./pointer-intent.js";
@@ -22,7 +18,7 @@ import { selectionFrame } from "./selection-frame.js";
 import { selectHit } from "./selection-input.js";
 import { pointTarget, type SelectionTarget } from "./selection-target.js";
 import { type Hit, hitIds } from "./sketch-hit.js";
-import { snapped } from "./snapping.js";
+import { type SnapModifiers, snapped } from "./snapping.js";
 
 export type Quantity =
   | "width"
@@ -37,7 +33,7 @@ export interface Drag {
   id: number;
   threshold: number;
   start: Point;
-  startBypass: boolean;
+  startModifiers: SnapModifiers;
   symmetric: boolean;
   copyIds?: Map<string, string>;
   copying?: boolean;
@@ -77,7 +73,7 @@ export interface Drag {
   moved: boolean;
   valid: boolean;
   lastPoint: Point;
-  bypass: boolean;
+  modifiers: SnapModifiers;
   quantities: Partial<Record<Quantity, number>>;
   pivot: Point;
   pose: number;
@@ -98,41 +94,13 @@ export function orientation(editor: SketchEditor): number {
   if (line) return (Math.atan2(line.b.y - line.a.y, line.b.x - line.a.x) * 180) / Math.PI;
   return editor.selectionAngle;
 }
-function createGeometry(editor: SketchEditor, drag: Drag): void {
-  const start = snapped(editor, drag.start, new Set(), drag.startBypass);
-  drag.startSnapped = attachmentSnap(editor.snap?.label);
-  if (editor.tool === "rectangle") {
-    const created = rectangle(drag.sketch, start, add(start, { x: 1, y: 1 }));
-    drag.sketch = created.sketch;
-    drag.group = created.group;
-    drag.mode = "createRectangle";
-    drag.handle = { kind: "corner", index: 2 };
-    drag.start = start;
-    editor.selectGroup(created.group.id);
-  } else if (editor.tool === "circle") {
-    const created = appendCircle(drag.sketch, start, 1);
-    drag.sketch = created.sketch;
-    drag.circle = created.curve.id;
-    drag.mode = "createCircle";
-    drag.start = start;
-    editor.select([created.curve.id]);
-  } else {
-    drag.start = start;
-    const created = appendLine(drag.sketch, start, add(start, { x: 1, y: 0 }));
-    drag.sketch = created.sketch;
-    drag.line = created.curve.id;
-    drag.createBezier = editor.tool === "bezier";
-    drag.mode = drag.createBezier ? "createBezier" : "createLine";
-    editor.select([created.curve.id]);
-  }
-}
 export function beginDrag(editor: SketchEditor, event: PointerEvent): Drag | null {
   if (!editor.world.activeFrame) return null;
   const frame = editor.world.activeFrame;
   let point = editor.world.pointAt(frame, event.clientX, event.clientY);
   if (!point) return null;
   if (editor.placingPivot) {
-    editor.pivot = snapped(editor, point, new Set(), event.shiftKey);
+    editor.pivot = snapped(editor, point, new Set(), event);
     editor.placingPivot = false;
     editor.message = "";
     return null;
@@ -159,11 +127,14 @@ export function beginDrag(editor: SketchEditor, event: PointerEvent): Drag | nul
     ...emptySketch(frame),
     ...(editor.world.workspace?.sketchId ? { id: editor.world.workspace.sketchId } : {}),
   };
+  const modifiers = { shiftKey: event.shiftKey, metaKey: event.metaKey };
+  const commandDrawing = event.metaKey && editor.world.usesCommandForDrawing();
+  const toggle = (event.metaKey && !commandDrawing) || event.ctrlKey;
   const drag: Drag = {
     id: event.pointerId,
     threshold: pointerDragThreshold(event),
     start: point,
-    startBypass: event.shiftKey,
+    startModifiers: modifiers,
     symmetric: event.altKey,
     startSnapped: false,
     linkIds: [newId(), newId()],
@@ -179,37 +150,52 @@ export function beginDrag(editor: SketchEditor, event: PointerEvent): Drag | nul
     moved: false,
     valid: false,
     lastPoint: point,
-    bypass: event.shiftKey,
+    modifiers,
     quantities: {},
     pivot: point,
     pose: 0,
     angle: 0,
     hits,
-    toggle: event.metaKey || event.ctrlKey,
-    additive: (event.shiftKey && editor.tool === "select") || event.metaKey || event.ctrlKey,
+    toggle,
+    additive: toggle || (event.shiftKey && editor.tool === "select"),
   };
   editor.overlaps = null;
   editor.pointMenu = null;
   editor.pointHover = null;
-  const key = pointKey(hit ?? null);
-  const selected =
-    hit &&
-    (key
-      ? editor.selected.firstPointKey === key
-      : hitIds(hit).every((id) => editor.selectionOwners.has(id)));
-  if (hit && !drag.additive && (editor.tool === "select" || (selected && !editor.creationArmed))) {
-    selectHit(editor, hit, event);
-    configureEdit(editor, drag, hit);
-  } else if (editor.tool === "select" && !hit) {
-    drag.mode = "box";
-    if (!drag.additive) editor.select([]);
-  } else drag.mode = "pending";
+  configureInitialDrag(editor, drag, event, commandDrawing);
   configurePointTargets(editor, drag);
   drag.ids = new Set(editor.selectionOwners);
   drag.pivot = selectionFrame(editor)?.pivot ?? point;
   drag.pose = orientation(editor);
   editor.activeHandle = drag.handle;
   return drag;
+}
+
+function configureInitialDrag(
+  editor: SketchEditor,
+  drag: Drag,
+  event: PointerEvent,
+  commandDrawing: boolean,
+): void {
+  const hit = drag.hits[0];
+  const key = pointKey(hit ?? null);
+  const selected =
+    hit &&
+    (key
+      ? editor.selected.firstPointKey === key
+      : hitIds(hit).every((id) => editor.selectionOwners.has(id)));
+  if (
+    hit &&
+    !drag.additive &&
+    !commandDrawing &&
+    (editor.tool === "select" || (selected && !editor.creationArmed))
+  ) {
+    selectHit(editor, hit, event);
+    configureEdit(editor, drag, hit);
+  } else if (editor.tool === "select" && !hit) {
+    drag.mode = "box";
+    if (!drag.additive) editor.select([]);
+  } else drag.mode = "pending";
 }
 
 function configureEdit(editor: SketchEditor, drag: Drag, hit: Hit): void {
@@ -260,7 +246,7 @@ export function resolveDrag(editor: SketchEditor, drag: Drag, event: PointerEven
   if (bypassEdit) {
     drag.additive = false;
     configureEdit(editor, drag, hit);
-  } else if (editor.tool !== "select") createGeometry(editor, drag);
+  } else if (editor.tool !== "select") createDragGeometry(editor, drag);
   else {
     const hit = drag.hits[0];
     if (!hit) return;

@@ -11,6 +11,7 @@ export async function trackballRoute(page, name) {
   await inspect(page);
   await page.keyboard.press("r");
   await drag(page, [0, 0], [20, 10]);
+  await chooseTool(page, "Select", "select");
   const before = await inspect(page);
   const bounds = await page.locator("canvas").boundingBox();
   const x = bounds.x + bounds.width / 2,

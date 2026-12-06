@@ -5,6 +5,7 @@ import { circleRadius } from "./circle-edit.js";
 import { validateNumeric } from "./constraint-geometry.js";
 import { appendSelection, copySelection } from "./copy-selection.js";
 import { attachmentSnap, creationLinks } from "./creation-links.js";
+import { circlePoint } from "./curve-geometry.js";
 import { updateDimensionLock } from "./dimension-locks.js";
 import type { Sketch } from "./document.js";
 import type { Drag } from "./drag-state.js";
@@ -14,7 +15,7 @@ import { filletRadiusAt } from "./fillet-radius.js";
 import { lineDimension, movePoint, transformSelection } from "./line-edit.js";
 import type { Point } from "./planes.js";
 import { dragPoints } from "./point-drag.js";
-import { add, distance, midpoint, subtract } from "./point-math.js";
+import { add, midpoint, subtract } from "./point-math.js";
 import {
   dimensionRectangle,
   rectangleFrame,
@@ -70,23 +71,18 @@ function applyQuantities(editor: SketchEditor, drag: Drag, sketch: Sketch): Sket
   }
   return sketch;
 }
-export function updateDrag(
-  editor: SketchEditor,
-  drag: Drag,
-  point: Point,
-  bypass: boolean,
-): Sketch {
+export function updateDrag(editor: SketchEditor, drag: Drag, point: Point): Sketch {
   let candidate = drag.sketch;
   if (drag.axis) {
-    candidate = axisDrag(editor, drag, point, bypass);
+    candidate = axisDrag(editor, drag, point);
   } else if (drag.bow) {
-    candidate = bowDrag(editor, drag, point, bypass);
+    candidate = bowDrag(editor, drag, point);
   } else if (editor.moveMode && drag.mode === "move") {
     const target = snapped(
       editor,
       add(drag.anchor, subtract(point, drag.start)),
       drag.ids,
-      bypass,
+      drag.modifiers,
       drag.anchor,
     );
     candidate = transformSelected(editor, candidate, (p) => add(p, subtract(target, drag.anchor)));
@@ -96,7 +92,7 @@ export function updateDrag(
       editor,
       desired,
       drag.ids,
-      bypass,
+      drag.modifiers,
       drag.mode === "move" ? drag.anchor : undefined,
     );
     candidate = dragPoints(
@@ -109,14 +105,14 @@ export function updateDrag(
     );
   } else if (drag.mode === "move") {
     const desired = add(drag.anchor, subtract(point, drag.start));
-    const target = snapped(editor, desired, drag.ids, bypass, drag.anchor),
+    const target = snapped(editor, desired, drag.ids, drag.modifiers, drag.anchor),
       delta = subtract(target, drag.anchor);
     candidate = transformSelection(candidate, drag.ids, (p) => add(p, delta));
   } else if (drag.mode === "rotate") {
     const from = subtract(drag.start, drag.pivot),
       to = subtract(point, drag.pivot);
     let delta = ((Math.atan2(to.y, to.x) - Math.atan2(from.y, from.x)) * 180) / Math.PI;
-    delta = snapRotation(drag.pose + delta, bypass) - drag.pose;
+    delta = snapRotation(drag.pose + delta, drag.modifiers.shiftKey) - drag.pose;
     if (drag.quantities.angle !== undefined) delta = drag.quantities.angle - drag.pose;
     drag.angle = delta;
     editor.rotationPreview = drag.pose + delta;
@@ -125,7 +121,7 @@ export function updateDrag(
       ? transformSelected(editor, candidate, (p) => rotatedPoint(p, drag.pivot, delta))
       : transformSelection(candidate, drag.ids, (p) => rotatedPoint(p, drag.pivot, delta));
   } else {
-    candidate = resizeDrag(editor, drag, point, bypass);
+    candidate = resizeDrag(editor, drag, point);
   }
   candidate = finishDragGeometry(editor, drag, candidate);
   drag.copying = drag.symmetric && (drag.mode === "move" || drag.mode === "rotate");
@@ -135,12 +131,12 @@ export function updateDrag(
   }
   return candidate;
 }
-function axisDrag(editor: SketchEditor, drag: Drag, point: Point, bypass: boolean): Sketch {
+function axisDrag(editor: SketchEditor, drag: Drag, point: Point): Sketch {
   let candidate = drag.sketch;
   const axis = drag.axis;
   if (!axis) return drag.sketch;
   const desired = translatedPoint(drag.pivot, axis, point[axis] - drag.start[axis]);
-  const target = snapped(editor, desired, drag.ids, bypass, drag.pivot);
+  const target = snapped(editor, desired, drag.ids, drag.modifiers, drag.pivot);
   const value = drag.quantities[axisQuantity(axis)] ?? target[axis] - drag.pivot[axis];
   const other = axis === "x" ? "y" : "x";
   if (drag.quantities[axisQuantity(axis)] !== undefined) editor.snap = null;
@@ -150,11 +146,11 @@ function axisDrag(editor: SketchEditor, drag: Drag, point: Point, bypass: boolea
   candidate = transformSelected(editor, candidate, (p) => translatedPoint(p, axis, value));
   return candidate;
 }
-function bowDrag(editor: SketchEditor, drag: Drag, point: Point, bypass: boolean): Sketch {
+function bowDrag(editor: SketchEditor, drag: Drag, point: Point): Sketch {
   let candidate = drag.sketch;
   if (!drag.bow) return candidate;
   const curve = drag.sketch.curves.find((c) => c.id === drag.bow?.curve);
-  const target = snapped(editor, point, drag.ids, bypass);
+  const target = snapped(editor, point, drag.ids, drag.modifiers);
   if (curve && (curve.kind === "segment" || curve.kind === "arc")) {
     const corner = curve.kind === "arc" ? existingFillet(candidate, curve) : null;
     candidate =
@@ -183,18 +179,32 @@ function finishDragGeometry(editor: SketchEditor, drag: Drag, candidate: Sketch)
   return creationLinks(drag, result, snapped);
 }
 
-function resizeDrag(editor: SketchEditor, drag: Drag, point: Point, bypass: boolean): Sketch {
+function resizeDrag(editor: SketchEditor, drag: Drag, point: Point): Sketch {
   let candidate = drag.sketch;
   const desired =
     drag.mode === "resize" && drag.hits[0]?.kind === "curve"
       ? add(drag.anchor, subtract(point, drag.start))
       : point;
-  const target = snapped(editor, desired, drag.ids, bypass);
+  const target = snapped(editor, desired, drag.ids, drag.modifiers);
   if (drag.circle) {
     const circle = candidate.curves.find((curve) => curve.id === drag.circle);
     if (circle?.kind === "circle") {
-      candidate = circleRadius(candidate, circle.id, distance(circle.center, target));
-      editor.circleAngle = Math.atan2(target.y - circle.center.y, target.x - circle.center.x);
+      const gridOnly = editor.snap?.label === "Grid";
+      const radialTarget = gridOnly ? desired : target;
+      const delta = subtract(radialTarget, circle.center);
+      editor.circleAngle = Math.atan2(delta.y, delta.x);
+      if (drag.quantities.radius === undefined) {
+        let radius = Math.hypot(delta.x, delta.y);
+        if (gridOnly) {
+          const step = editor.world.spacing;
+          radius = Math.round(radius / step) * step;
+          editor.snap = {
+            ...circlePoint({ ...circle, radius }, editor.circleAngle),
+            label: "Grid",
+          };
+        }
+        candidate = circleRadius(candidate, circle.id, radius);
+      }
     }
   }
   if (drag.group && drag.handle)

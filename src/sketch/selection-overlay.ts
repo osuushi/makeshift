@@ -138,8 +138,9 @@ export class SelectionOverlay {
       sketch = editor.sketch;
     if (sketch && editor.hover && pointKey(editor.hover))
       this.circle(editor.world.projectLocal(sketch.plane, editor.hover.point), 7, "hover-point");
-    if (sketch && editor.snap)
-      this.circle(editor.world.projectLocal(sketch.plane, editor.snap), 7, "snap-cue");
+    const frame = editor.world.activeFrame;
+    if (frame && editor.snap)
+      this.circle(editor.world.projectLocal(frame, editor.snap), 7, "snap-cue");
     if (editor.selectionBox) {
       const { a, b } = editor.selectionBox;
       this.node("rect", {

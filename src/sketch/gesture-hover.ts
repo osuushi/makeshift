@@ -14,7 +14,7 @@ export function hoverPointer(
   if (!editor.world.activeFrame) return;
   editor.hover = pick(editor, editor.pointer);
   const point = editor.world.pointAt(editor.world.activeFrame, event.clientX, event.clientY);
-  if (point && editor.tool !== "select") snapped(editor, point, new Set(), event.shiftKey);
+  if (point && editor.tool !== "select") snapped(editor, point, new Set(), event);
   else editor.snap = null;
   canvas.style.cursor =
     editor.placingPivot || editor.creationArmed

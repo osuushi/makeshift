@@ -116,6 +116,8 @@ export function installWorkspaceSync(editor: SketchEditor): void {
     editor.modeling.hover = null;
   };
   world.canNavigate = () => !editor.isDragging;
+  world.usesCommandForDrawing = () =>
+    !!world.active && editor.tool !== "select" && editor.tool !== "trim";
   world.canEnterSketch = () =>
     !editor.interactions.current?.selectsLocally() &&
     !toolCatalog(editor).reason({ reason: () => null });

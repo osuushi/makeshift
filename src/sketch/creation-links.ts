@@ -48,7 +48,9 @@ export function creationLinks(drag: Drag, candidate: Sketch, endSnapped: boolean
     if (
       !ref ||
       (i === 0 && drag.symmetric && ["createLine", "createRectangle"].includes(drag.mode)) ||
-      !(i === 0 ? drag.startSnapped && !drag.startBypass : endSnapped && !drag.bypass)
+      !(i === 0
+        ? drag.startSnapped && !drag.startModifiers.shiftKey
+        : endSnapped && !drag.modifiers.shiftKey)
     )
       continue;
     const attachment = drawingAttachment(source, linkedPointCoordinate(candidate, ref));

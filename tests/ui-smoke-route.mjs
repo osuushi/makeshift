@@ -10,6 +10,23 @@ export async function smokeRoute(page) {
   await reset(page);
   await chooseTool(page, "Sketch on XY", "sketch-xy");
   await page.keyboard.press("r");
+  // Rendered bounds catch dock styles that place the body beside the title.
+  const statusPane = page.getByRole("region", { name: "Status pane" });
+  const status = statusPane.getByRole("status");
+  assert.match(await status.textContent(), /XY sketch/);
+  const statusTitle = statusPane.getByRole("button", { name: "Status", exact: true });
+  const title = await statusTitle.boundingBox();
+  assert.ok(
+    (await status.boundingBox()).y >= title.y + title.height,
+    "The sketch status is laid out beneath the pane title",
+  );
+  await chooseTool(page, "Pen", "pen");
+  await statusTitle.click();
+  await status.waitFor({ state: "hidden" });
+  // The focused pane title owns Enter even while Pen uses it to finish paths.
+  await statusTitle.press("Enter");
+  await status.waitFor({ state: "visible" });
+  await page.keyboard.press("r");
   await drag(page, [-10, -5], [10, 5]);
   await page.getByRole("textbox", { name: "Width", exact: true }).fill("20");
   await page.keyboard.press("Enter");

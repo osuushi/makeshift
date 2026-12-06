@@ -9,25 +9,53 @@ import type { Point } from "./planes.js";
 import { distance } from "./point-math.js";
 import { rectangleFrame } from "./rectangle-edit.js";
 
+export type SnapModifiers = Pick<MouseEvent, "shiftKey" | "metaKey">;
+
+const majorCornerRadius = 2;
+
+function gridCorner(point: Point, step: number, origin: Point = { x: 0, y: 0 }): Point {
+  return {
+    x: origin.x + Math.round((point.x - origin.x) / step) * step,
+    y: origin.y + Math.round((point.y - origin.y) / step) * step,
+  };
+}
+
+function majorCorner(editor: SketchEditor, point: Point): Point | null {
+  const { world } = editor;
+  const frame = world.activeFrame;
+  if (!frame) return null;
+  const corner = gridCorner(point, world.visibleMajorSpacing);
+  const pixels = distance(world.projectLocal(frame, point), world.projectLocal(frame, corner));
+  return pixels <= majorCornerRadius ? corner : null;
+}
+
 export function snapped(
   editor: SketchEditor,
   point: Point,
   exclude: ReadonlySet<string>,
-  bypass: boolean,
-  gridOrigin: Point = { x: 0, y: 0 },
+  modifiers: SnapModifiers,
+  gridOrigin?: Point,
 ): Point {
   editor.snap = null;
   const step = editor.world.spacing;
-  const grid = editor.gridSnap
-    ? {
-        x: gridOrigin.x + Math.round((point.x - gridOrigin.x) / step) * step,
-        y: gridOrigin.y + Math.round((point.y - gridOrigin.y) / step) * step,
-      }
-    : { ...point };
-  if (bypass) {
-    if (editor.gridSnap) editor.snap = { ...grid, label: "Grid" };
-    return grid;
+  const gridOnly = modifiers.metaKey && !gridOrigin;
+  const logical = editor.gridSnap ? gridCorner(point, step, gridOrigin) : point;
+  const major = editor.gridSnap && !gridOnly && !gridOrigin ? majorCorner(editor, point) : null;
+  if (gridOnly || modifiers.shiftKey) {
+    const target = major ?? logical;
+    if (editor.gridSnap) editor.snap = { ...target, label: major ? "Major grid" : "Grid" };
+    return target;
   }
+  return snapWithGeometry(editor, point, exclude, logical, major);
+}
+
+function snapWithGeometry(
+  editor: SketchEditor,
+  point: Point,
+  exclude: ReadonlySet<string>,
+  logical: Point,
+  major: Point | null,
+): Point {
   const tolerance = (8 * editor.world.height) / editor.world.canvas.clientHeight;
   const sketch = editor.store.data.sketches.find((item) => item.id === editor.sketch?.id);
   const curves = (sketch?.curves ?? []).filter((curve) => !exclude.has(curve.id));
@@ -68,14 +96,18 @@ export function snapped(
     [...curves, ...bodyCurves],
     point,
     tolerance,
-    editor.gridSnap ? grid : null,
-    step,
+    editor.gridSnap ? (major ?? logical) : null,
+    editor.world.spacing,
   );
-  if (edge) {
+  if (edge && (!major || (edge.label !== "Grid" && distance(edge.point, major) < 1e-7))) {
     editor.snap = { ...edge.point, label: attachmentLabel(editor, sketch, edge.point, edge.label) };
     return edge.point;
   }
-  const alignment = alignedGrid(targets, point, grid, tolerance);
+  if (major) {
+    editor.snap = { ...major, label: "Major grid" };
+    return major;
+  }
+  const alignment = alignedGrid(targets, point, logical, tolerance);
   if (editor.store.profileEdit?.endGuides === false && Math.abs(point.x) <= tolerance) {
     editor.snap = { x: 0, y: alignment.y, label: "Revolve axis" };
     return { x: 0, y: alignment.y };
