@@ -89,6 +89,17 @@ sheared sketches keep compatible constraints and approximate transformed circula
 curves with tolerance-bounded cubics. The linked viewport and export show base
 geometry. Decorator previews remain available when editing the source.
 
+The CLI and WebMCP modeling APIs can discover placement and source IDs with
+`smartObjects()`, convert geometry with `createSmartObject`, and place, transform,
+duplicate, detach or delete instances. `partitionSmartObjects` turns each supplied
+disjoint group into a separate source bench and preserves its nested geometry in
+place. `replaceSmartObjects` collapses each group to one placement of the supplied
+source. It keeps the first member's ID and uses that member's affine transform by
+default. Each group can supply its own transform. Unlisted placements are unaffected.
+These scripts stay on the bench being edited. Source benches are staged until the
+script succeeds. Undo restores the edited bench and keeps new source tabs available,
+as with manual conversion.
+
 ## Entity panel organization
 
 The document optionally stores `entityPresentation`: stable entity IDs with names

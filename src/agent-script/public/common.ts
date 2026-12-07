@@ -25,6 +25,7 @@ export interface MakeshiftStatus {
 }
 export type Target =
   | { kind: "tagged-group"; taggedGroup: string }
+  | { kind: "smart-object"; instance: string }
   | { kind: "plane"; plane: string }
   | { kind: "body"; body: string }
   | { kind: "face"; body: string; face: string }

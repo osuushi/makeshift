@@ -1,4 +1,10 @@
-import { type BenchEdit, type BenchTab, type Drawing, singleBench } from "../model/benches.js";
+import {
+  type Bench,
+  type BenchEdit,
+  type BenchTab,
+  type Drawing,
+  singleBench,
+} from "../model/benches.js";
 import { type InlineLink, type SmartObject, validateSmartLinks } from "../model/smart-object.js";
 import { validName } from "../security/text.js";
 import { newId, type SketchDocument } from "../sketch/document.js";
@@ -48,11 +54,13 @@ export class DrawingBenches {
   edit(edit: BenchEdit): void {
     switch (edit.action) {
       case "create": {
-        const tab = this.add("Bench", {
+        const document: SketchDocument = {
           units: "mm",
           sketches: [],
           sketchGrid: this.store.data.sketchGrid,
-        });
+        };
+        const tab = nextBenchTab(this.tabs, "Bench", this.entries.length + 1);
+        this.entries.push({ tab, store: this.createStore(tab.id, document) });
         this.focus(tab.id);
         break;
       }
@@ -102,29 +110,21 @@ export class DrawingBenches {
     this.path = [];
   }
 
-  convert(
-    source: SketchDocument,
-    replacement: (source: string) => SketchDocument,
+  acceptWithSources(
+    document: SketchDocument,
+    sources: readonly Bench[],
     operation: HistoryOperation,
-  ): void {
-    const tab = this.add("Smart Object", source);
+  ): boolean {
+    const count = this.entries.length;
+    const store = this.store;
     try {
-      this.store.accept(replacement(tab.id), operation);
+      for (const { id, name, document } of sources)
+        this.entries.push({ tab: { id, name }, store: this.createStore(id, document) });
+      return store.accept(document, operation) || sources.length > 0;
     } catch (error) {
-      this.entries.pop();
+      this.entries.length = count;
       throw error;
     }
-    this.focus(tab.id);
-  }
-
-  private add(prefix: string, document: SketchDocument): BenchTab {
-    const id = newId();
-    const names = new Set(this.tabs.map(({ name }) => name));
-    let number = prefix === "Bench" ? this.entries.length + 1 : 1;
-    while (names.has(`${prefix} ${number}`)) number++;
-    const tab = { id, name: `${prefix} ${number}` };
-    this.entries.push({ tab, store: this.createStore(id, document) });
-    return tab;
   }
 
   private createStore(id: string, document: SketchDocument): DocumentStore {
@@ -138,4 +138,10 @@ export class DrawingBenches {
     if (!entry) throw new Error("Drawing bench not found");
     return entry;
   }
+}
+
+export function nextBenchTab(tabs: readonly BenchTab[], prefix: string, number = 1): BenchTab {
+  const names = new Set(tabs.map(({ name }) => name));
+  while (names.has(`${prefix} ${number}`)) number++;
+  return { id: newId(), name: `${prefix} ${number}` };
 }

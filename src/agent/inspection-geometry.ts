@@ -38,6 +38,10 @@ export function bodySummary(body: Body) {
 export function targetGeometry(document: SketchDocument, target: InspectionTarget): unknown {
   if (target.kind === "tagged-group")
     return tagSummary(required(document.taggedGroups?.find((g) => g.id === target.taggedGroup)));
+  if (target.kind === "smart-object") {
+    const instance = required(document.smartObjects?.find(({ id }) => id === target.instance));
+    return { kind: "smart-object", ...instance };
+  }
   if (target.kind === "plane")
     return {
       kind: "plane",
@@ -113,6 +117,8 @@ export function targetGeometry(document: SketchDocument, target: InspectionTarge
 export function findInspectionTarget(document: SketchDocument, id: string): InspectionTarget {
   if (document.taggedGroups?.some((g) => g.id === id))
     return { kind: "tagged-group", taggedGroup: id };
+  if (document.smartObjects?.some((object) => object.id === id))
+    return { kind: "smart-object", instance: id };
   if (document.constructionPlanes?.some((p) => p.id === id)) return { kind: "plane", plane: id };
   for (const body of document.bodies ?? []) {
     if (body.id === id) return { kind: "body", body: id };
@@ -133,6 +139,11 @@ export function findInspectionTarget(document: SketchDocument, id: string): Insp
 export function inspectionOverview(document: SketchDocument, view: InspectionView) {
   return {
     units: document.units,
+    smartObjects: (document.smartObjects ?? []).map((object) => ({
+      kind: "smart-object",
+      ...object,
+      visible: !view.hidden.includes(object.id),
+    })),
     taggedGroups: (document.taggedGroups ?? []).map(tagSummary),
     decorators: (document.decorators ?? []).map(decoratorSummary),
     decoratorDefinitions: (document.decoratorDefinitions ?? []).map(({ id, name, version }) => ({

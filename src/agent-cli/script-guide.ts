@@ -32,6 +32,19 @@ Revolve already includes constant-pitch helical sweeps; it is not limited to rin
 constructionPlane({frame}) returns {plane,frame}; pass id to reposition an existing plane.
 Sketches copy frames and remain independent when a plane moves or is deleted.
 Inspect lists saved constructionPlanes and inspect ID returns their frames.
+Smart objects: makeshift.smartObjects() lists placements in the edited bench and
+source bench IDs, including whether each would create a cycle. Inspect and select
+accept placement IDs. createSmartObject({selection,name}) moves the supplied body,
+sketch, curve, region, plane or instance IDs into a centered source bench and
+returns {source,instance}. The live link preserves the original placement.
+placeSmartObject({source,transforms}) makes one instance per row-major 3×4 affine
+transform (source to bench, translation in mm). Omit transforms for one at the origin.
+transformSmartObjects moves or duplicates placements. partitionSmartObjects({groups})
+makes a centered source for each disjoint group of instance IDs, preserving its
+geometry in place. replaceSmartObjects({source,groups}) leaves one link per group.
+Each link retains the first member's ID and pose unless a group supplies a transform.
+detachSmartObjects makes independent geometry. deleteSmartObjects removes links.
+Scripts stay on their starting bench. Source tabs publish on success and remain available after Undo.
 splitBody({targets:[{body}],frame}) cuts entire bodies; imprint requires explicit
 faces in each target and preserves material. Supply exactly one frame (infinite plane)
 or surface:{body,face} (exact face support, including curved surfaces).

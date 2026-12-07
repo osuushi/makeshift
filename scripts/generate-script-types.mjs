@@ -1,7 +1,7 @@
 import { readFile, writeFile } from "node:fs/promises";
 
 // These are deliberately public, type-only modules. Do not traverse model imports.
-const modules = ["common", "tag", "decorator", "topology", "mesh-fit", "modeling"];
+const modules = ["common", "tag", "decorator", "topology", "mesh-fit", "smart-object", "modeling"];
 const declarations = [];
 for (const name of modules) {
   const text = await readFile(

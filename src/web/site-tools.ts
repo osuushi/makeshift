@@ -31,7 +31,7 @@ interface DrawingCommand {
 const drawingDefinition = {
   name: "makeshift_run",
   description:
-    "Inspect this open CAD drawing, get the makeshift scripting API types, or run JavaScript against its geometry. Await each makeshift method. Return a JSON value. A successful edit is one Undo step.",
+    "Inspect this open CAD drawing, get the makeshift scripting API types, or run JavaScript against its geometry and smart objects. Await each makeshift method. Return a JSON value. A successful edit is one Undo step.",
   inputSchema: {
     type: "object",
     additionalProperties: false,

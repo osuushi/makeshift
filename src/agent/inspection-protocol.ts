@@ -13,6 +13,7 @@ export type InspectionCommand =
   | "settings";
 export type InspectionTarget =
   | { kind: "tagged-group"; taggedGroup: string }
+  | { kind: "smart-object"; instance: string }
   | { kind: "plane"; plane: string }
   | MeasurementTarget
   | { kind: "body"; body: string }

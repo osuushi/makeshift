@@ -53,7 +53,7 @@ export class DocumentOwner {
       () => this.checkCancellation(),
     );
     this.scripts = new ScriptEdits(
-      () => this.session.store,
+      () => this.session.benches,
       this.solids,
       this.kernel,
       solver,
