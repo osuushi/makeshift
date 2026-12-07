@@ -55,6 +55,11 @@ projected drawing bounds miss an entire batch are skipped in its depth pass.
 Section caps contribute depth from the complete body shell, so cut material
 hides previews while cavities remain open.
 This depth pass does not change the visible cap patterns or their overlap blending.
+While the camera moves, a full frame that takes at least 32 ms to submit, or a
+GPU frame still busy after 32 ms, switches previews to a temporary tint on their
+supporting faces. These faces use ordinary body depth, clipping and visibility.
+The configured display returns 160 ms after the last view change. The preview
+worker keeps its results and display preferences during navigation.
 In body X-ray mode, every decorator follows
 its owning body into the normal or X-ray layer, including fallback color and texture
 previews. The body layer opacity then fades the body and its decorations together;
