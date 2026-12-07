@@ -161,6 +161,9 @@ a second shape inspection. Immediate topology correspondence lives in the shared
 body model layer for metadata continuation and is never archived.
 
 Body drawing owns face meshes and feature-edge resources separately from style.
+Each body submits ordinary feature edges as one line-segment buffer. Hard
+sections filter the segments by topology, and edge highlights keep their own
+drawables.
 Hover, selection, section stencil ownership and visibility update existing objects.
 A retained body object is a fast reuse check; transport copies compare actual
 triangle/feature-edge inputs before reusing GPU geometry. IDs locate a drawable

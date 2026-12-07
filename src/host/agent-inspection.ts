@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { BrowserWindow } from "electron";
+import { benchInventory, inspectBench } from "../agent/bench-inspection.js";
 import { queryFaces } from "../agent/face-query.js";
 import {
   findInspectionTarget,
@@ -9,36 +10,50 @@ import {
   measurable,
   targetGeometry,
 } from "../agent/inspection-geometry.js";
-import type { InspectionCommand, InspectionView } from "../agent/inspection-protocol.js";
+import type { AgentBenchEdit, InspectionRequest } from "../agent/inspection-protocol.js";
 import type { DocumentOwner } from "../backend/document-owner.js";
 import { readInspectionView } from "./inspection-view.js";
 
 export async function inspectDrawing(
   owner: DocumentOwner,
   window: BrowserWindow,
-  command: InspectionCommand,
-  entity: string | undefined,
+  { command, entity, bench }: InspectionRequest,
   directory: string,
   isCurrent: () => boolean,
-  readView: (render: boolean, selection?: string, settings?: string) => Promise<InspectionView> = (
-    render,
-    selection,
-    settings,
-  ) => readInspectionView(window, render, false, selection, settings),
 ): Promise<unknown> {
   if (!isCurrent()) throw new Error("The drawing connection changed during inspection.");
+  if (command === "bench" || command === "new-bench") {
+    const benchEdit: AgentBenchEdit | undefined =
+      command === "new-bench"
+        ? { action: "create" }
+        : entity === undefined
+          ? undefined
+          : { action: "switch", id: entity };
+    if (benchEdit) {
+      await readInspectionView(window, { benchEdit });
+      if (!isCurrent())
+        throw new Error("The drawing connection changed during the bench operation.");
+    }
+    return benchInventory(owner.drawing, owner.view.editingBench);
+  }
+  if (command === "inspect" && bench !== undefined)
+    return inspectBench(owner.drawing, bench, entity);
   if (command === "select" && entity === undefined) throw new Error("Missing selection arguments.");
-  const view = await readView(
-    command === "render",
-    command === "select" ? entity : undefined,
-    command === "settings" ? entity : undefined,
-  );
+  if (command === "visibility" && entity === undefined)
+    throw new Error("Missing visibility arguments.");
+  const view = await readInspectionView(window, {
+    render: command === "render",
+    selection: command === "select" ? entity : undefined,
+    settings: command === "settings" ? entity : undefined,
+    visibility: command === "visibility" ? entity : undefined,
+  });
   const document = owner.view.data;
   const check = () => {
     if (!isCurrent() || owner.view.data !== document || owner.view.candidate)
       throw new Error("The drawing changed during inspection. Run the command again.");
   };
   check();
+  if (command === "visibility") return view.visibility;
   const { image, ...context } = view;
   if (command === "settings") return view.preferences;
   if (command === "faces") return { units: "mm", faces: queryFaces(document, view) };

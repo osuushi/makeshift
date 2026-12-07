@@ -6,6 +6,7 @@ import {
 import type { SketchEditor } from "../sketch/editor.js";
 import { isBuiltinDecorator } from "./builtins.js";
 import { effectiveDecoratorDisplay } from "./display-mode.js";
+import { DecoratorCameraPreview } from "./preview-camera.js";
 import { PreviewOverlaySurfaces } from "./preview-overlay-surfaces.js";
 import { PreviewQueue } from "./preview-queue.js";
 import {
@@ -30,6 +31,7 @@ class DecoratorOverlay {
   private settleTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor(private readonly editor: SketchEditor) {
+    editor.world.decoratorCameraPreview = new DecoratorCameraPreview(editor);
     this.surfaces = new PreviewOverlaySurfaces(editor);
     this.queue = new PreviewQueue(
       (response, request) => {
@@ -134,6 +136,8 @@ class DecoratorOverlay {
   dispose(): void {
     clearTimeout(this.settleTimer);
     this.disposePreference();
+    this.editor.world.decoratorCameraPreview?.cancelSettle();
+    this.editor.world.decoratorCameraPreview = null;
     this.queue.dispose();
     this.surfaces.dispose();
     this.status.dispose();

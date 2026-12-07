@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { chromium, webkit } from "playwright";
 import { createServer } from "vite";
 import { checkViewPrograms } from "./agent-view-programs.mjs";
+import { checkAgentVisibility } from "./agent-visibility.mjs";
 import { queryBrowserInspection } from "./inspection-browser-query.mjs";
 import { launchElectron } from "./native-documents.mjs";
 import { plate } from "./ui-body-fillet.mjs";
@@ -116,8 +117,18 @@ try {
   );
   assert.deepEqual((await inspect(page)).document, before.document);
   assert.deepEqual((await query("selection")).context.camera, selection.context.camera);
+  await page.getByRole("button", { name: "Offset faces", exact: true }).click();
+  const offsetMode = page.getByRole("combobox", { name: "Offset mode", exact: true });
+  await offsetMode.waitFor();
   await (await relativeOffsetInput(page)).fill("1");
   const acceptedOffset = (await inspect(page)).preview;
+  if (app) {
+    await assert.rejects(
+      () => query("visibility", `hide ${overview.bodies[0].id}`),
+      /Finish or cancel the current operation/,
+    );
+    assert.deepEqual((await inspect(page)).preview, acceptedOffset);
+  }
   assert.deepEqual((await query("select", "--clear")).context.selection, []);
   assert.equal((await inspect(page)).interaction, null);
   assert.deepEqual((await inspect(page)).document, acceptedOffset);
@@ -125,6 +136,7 @@ try {
   assert.deepEqual((await inspect(page)).document, before.document);
   if (app) {
     await page.getByRole("button", { name: "Offset faces", exact: true }).click();
+    await offsetMode.waitFor();
     await (await relativeOffsetInput(page)).fill("1");
     const preview = (await inspect(page)).preview;
     await writeFile(join(workspace, "modal-acquisition.ts"), "void makeshift.selection;\n");
@@ -142,6 +154,7 @@ try {
   assert(Math.abs(body.targets[0].geometry.volume - 4000) < 1e-6);
   await clearSelection(page);
   assert.deepEqual((await query("selection")).targets, []);
+  if (app) await checkAgentVisibility(page, query, overview.sketches[0].id, overview.bodies[0].id);
 
   await page.getByRole("button", { name: "Select Sketch 1", exact: true }).click();
   const selectedSketch = await query("selection");
@@ -222,6 +235,7 @@ try {
   await chooseTool(page, "redo", "redo");
   assert.deepEqual((await inspect(page)).modelingSelection, []);
   assert.deepEqual((await inspect(page)).document, curved);
+  if (app) await checkAgentBenches(page, query);
   console.log(
     `PASS ${name}: agent replace/add/remove/clear, cylinder filter, manual fillet, selection Undo/Redo; actual face/body/curve/point/empty selection, geometry/measurements, viewport and cutaway, busy rejection; inspection preserves geometry/history/camera/selection`,
   );
@@ -238,6 +252,33 @@ try {
   }
   await browser?.close();
   await server?.close();
+}
+
+async function checkAgentBenches(page, query) {
+  const initial = await query("bench");
+  const original = initial.activeBench;
+  const before = await query("inspect");
+  const list = await query("new-bench");
+  await page.getByRole("tab", { name: "Bench 2", selected: true }).waitFor();
+  assert.deepEqual(await query("bench"), list);
+  assert.deepEqual(
+    list.benches.map(({ name }) => name),
+    ["Bench 1", "Bench 2"],
+  );
+  assert.notEqual(list.activeBench, original);
+  assert.equal(list.editingBench, list.activeBench);
+  const beforeRead = await unchanged();
+  assert.equal(beforeRead.document.bodies?.length ?? 0, 0);
+  const overview = await query("inspect", `--bench ${original}`);
+  assert.equal(overview.bodies[0].id, before.bodies[0].id);
+  const detail = await query("inspect", `--bench ${original} ${overview.bodies[0].id}`);
+  assert.equal(detail.geometry.volume, overview.bodies[0].volume);
+  await assert.rejects(() => query("bench", "unknown"), /Unknown bench ID/);
+  assert.deepEqual(await unchanged(), beforeRead);
+  assert.deepEqual(await query("bench", original), { ...initial, benches: list.benches });
+  await page.getByRole("tab", { name: "Bench 1", selected: true }).waitFor();
+  assert.deepEqual(await query("inspect"), before);
+  console.log("PASS CLI bench creation, list, inactive geometry inspection and view restoration");
 }
 
 async function unchanged() {

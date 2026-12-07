@@ -1,18 +1,38 @@
+import type { BenchEdit } from "../model/benches.js";
 import type { MeasurementTarget } from "../model/measurement.js";
 import type { ApplicationPreferences } from "../preferences/application-preferences.js";
 import type { PlaneFrame, Vector } from "../sketch/planes.js";
 import type { SelectionTarget } from "../sketch/selection-target.js";
 
 export type InspectionCommand =
+  | "bench"
+  | "new-bench"
   | "selection"
   | "inspect"
   | "render"
   | "select"
   | "faces"
   | "context"
-  | "settings";
+  | "settings"
+  | "visibility";
+export interface InspectionRequest {
+  command: InspectionCommand;
+  entity?: string;
+  bench?: string;
+}
+export type AgentBenchEdit = Extract<BenchEdit, { action: "create" | "switch" }>;
+
+export interface VisibilityCommand {
+  action: "hide" | "show";
+  ids: string[];
+}
+export interface VisibilityResult {
+  entities: { id: string; visible: boolean }[];
+}
+
 export type InspectionTarget =
   | { kind: "tagged-group"; taggedGroup: string }
+  | { kind: "smart-object"; instance: string }
   | { kind: "plane"; plane: string }
   | MeasurementTarget
   | { kind: "body"; body: string }
@@ -38,6 +58,7 @@ export interface InspectionView {
   clipping: { kind: "visual"; plane: PlaneFrame; equations: number[][] } | null;
   preferences?: ApplicationPreferences;
   image?: { data: string; width: number; height: number };
+  visibility?: VisibilityResult;
 }
 declare global {
   interface Window {
@@ -48,6 +69,8 @@ declare global {
           acquireScript?: boolean,
           selection?: string,
           settings?: string,
+          benchEdit?: AgentBenchEdit,
+          visibility?: string,
         ) => InspectionView | Promise<InspectionView>,
       ): () => void;
     };

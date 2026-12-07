@@ -60,7 +60,7 @@ export class WorldFrame {
 
   render(clip: THREE.Plane, force: boolean): void {
     if (window.makeshiftTestFrameMode === "on-demand" && !force) return;
-    this.pacer.request(() => {
+    const render = () => {
       this.gridOcclusion.update(this.world);
       this.bodyXray.render(this.world, () => this.renderSections(clip));
       const { renderer, scene, camera } = this.world;
@@ -68,6 +68,11 @@ export class WorldFrame {
       this.primitives.render(renderer, scene, camera);
       // Chooser targets must remain legible over section caps and X-ray composites.
       for (const render of this.world.renderInteractionOverlays) render();
+    };
+    this.pacer.request((gpuWaitMs) => {
+      const preview = this.world.decoratorCameraPreview;
+      if (preview && !force) preview.render(render, gpuWaitMs);
+      else render();
     }, force);
   }
 

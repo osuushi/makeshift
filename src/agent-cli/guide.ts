@@ -30,11 +30,21 @@ re-read them after edits. Profile keys are derived from the current sketch geome
 makeshift inspect lists bodies/sketches and their IDs. makeshift inspect ID describes a body,
 face, edge, sketch, curve or editing group. Body bounds/dimensions are conservative
 kernel bounding boxes, not exact metrology; body volumes are in cubic millimeters.
+Use makeshift bench for the ordered bench names and IDs, the active tab, and the
+bench being edited (which may be a smart-object source). Use makeshift inspect
+--bench BENCH_ID [ID] to read accepted geometry in that bench independently of the
+viewport. Use makeshift bench BENCH_ID to open its tab for rendering or modeling.
+Use makeshift new-bench to create and open a blank, automatically named bench.
+Both commands use the editor's normal bench controls. Opening an existing bench
+restores its view. Creation is a drawing organization action outside geometry Undo.
 Planes/curves and sketch coordinates
 are explicit; sketch coordinates are local to the supplied plane. Positions and
 camera coordinates are world coordinates. Measurement units accompany each value;
 honor approximate and gapReason instead of treating sampled values as exact.
 If measurement is null, check measurementError; the target/count may be unsupported.
+
+makeshift visibility hide|show ID... accepts sketch and body IDs from makeshift inspect.
+It changes the active view outside geometry Undo and returns each ID's visibility.
 
 makeshift render returns an absolute PNG path plus camera, selection, visibility and
 clipping metadata. Open that PNG using your image-viewing tool to examine the view.
@@ -67,13 +77,15 @@ when users complain about plane clutter, faint planes or accidental selection.
 ${scriptGuide}`;
 
 export const help = `Makeshift — document-bound CAD assistant interface
-Usage: makeshift [help | docs | types | status | selection | select [OPTIONS] [ID...] | inspect [ID] | render | run script.ts | view script.ts | faces | context | settings [JSON]]
+Usage: makeshift [help | docs | types | status | bench [BENCH_ID] | new-bench | selection | select [OPTIONS] [ID...] | inspect [--bench BENCH_ID] [ID] | render | run script.ts | view script.ts | faces | context | settings [JSON]]
 
   preview JSON  Open/control an interactive preview; see the makeshift-previews skill
   help     Show available commands
   docs     Print the current interface and workspace guide
   types    Print TypeScript declarations for CLI JSON results
   status   Read this drawing's current name, saved/edited state and capabilities
+  bench [BENCH_ID]  List drawing benches, or open one by its ID
+  new-bench  Create and open a blank bench, returning its ID as activeBench
   settings [JSON]  Read or patch device-local plane visibility, colors and viewport opacity
   context  Read view context without measurements
   faces    Query all accepted faces with typed surface metadata and visibility
@@ -81,7 +93,8 @@ Usage: makeshift [help | docs | types | status | selection | select [OPTIONS] [I
   select [--add|--remove] ID...  Change ordered selection (default: replace)
   select [--add|--remove] --surface cylinder|plane|other  Select matching faces
   select --clear  Clear selection
-  inspect [ID]  List geometry, or describe one current geometry ID
+  inspect [--bench BENCH_ID] [ID]  List geometry or describe one ID, optionally in another bench
+  visibility hide|show ID...  Set visibility of the given sketches and bodies
   render   Capture the current geometry viewport; return PNG path and view metadata
 
   view script.ts  Typecheck and run face queries/selection outside geometry Undo

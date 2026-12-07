@@ -38,6 +38,10 @@ export function bodySummary(body: Body) {
 export function targetGeometry(document: SketchDocument, target: InspectionTarget): unknown {
   if (target.kind === "tagged-group")
     return tagSummary(required(document.taggedGroups?.find((g) => g.id === target.taggedGroup)));
+  if (target.kind === "smart-object") {
+    const instance = required(document.smartObjects?.find(({ id }) => id === target.instance));
+    return { kind: "smart-object", ...instance };
+  }
   if (target.kind === "plane")
     return {
       kind: "plane",
@@ -113,6 +117,8 @@ export function targetGeometry(document: SketchDocument, target: InspectionTarge
 export function findInspectionTarget(document: SketchDocument, id: string): InspectionTarget {
   if (document.taggedGroups?.some((g) => g.id === id))
     return { kind: "tagged-group", taggedGroup: id };
+  if (document.smartObjects?.some((object) => object.id === id))
+    return { kind: "smart-object", instance: id };
   if (document.constructionPlanes?.some((p) => p.id === id)) return { kind: "plane", plane: id };
   for (const body of document.bodies ?? []) {
     if (body.id === id) return { kind: "body", body: id };
@@ -130,9 +136,14 @@ export function findInspectionTarget(document: SketchDocument, id: string): Insp
     "Unknown geometry ID. Run makeshift inspect or makeshift selection for current IDs.",
   );
 }
-export function inspectionOverview(document: SketchDocument, view: InspectionView) {
+export function inspectionOverview(document: SketchDocument, view?: InspectionView) {
   return {
     units: document.units,
+    smartObjects: (document.smartObjects ?? []).map((object) => ({
+      kind: "smart-object",
+      ...object,
+      ...(view ? { visible: !view.hidden.includes(object.id) } : {}),
+    })),
     taggedGroups: (document.taggedGroups ?? []).map(tagSummary),
     decorators: (document.decorators ?? []).map(decoratorSummary),
     decoratorDefinitions: (document.decoratorDefinitions ?? []).map(({ id, name, version }) => ({
@@ -149,18 +160,18 @@ export function inspectionOverview(document: SketchDocument, view: InspectionVie
       kind: "plane",
       id: p.id,
       frame: frameSummary(p.frame),
-      visible: !view.hidden.includes(p.id),
+      ...(view ? { visible: !view.hidden.includes(p.id) } : {}),
     })),
     bodies: (document.bodies ?? []).map((body) => ({
       ...bodySummary(body),
-      visible: view.bodiesVisible && !view.hidden.includes(body.id),
+      ...(view ? { visible: view.bodiesVisible && !view.hidden.includes(body.id) } : {}),
     })),
     sketches: document.sketches.map((s) => ({
       kind: "sketch",
       id: s.id,
       plane: frameSummary(s.plane),
       profiles: profileSummary(s),
-      visible: !view.hidden.includes(s.id),
+      ...(view ? { visible: !view.hidden.includes(s.id) } : {}),
       curves: s.curves.map((c) => ({ id: c.id, kind: c.kind })),
       constraints: s.constraints.length,
       groups: s.groups.map((g) => ({ id: g.id, kind: g.kind })),

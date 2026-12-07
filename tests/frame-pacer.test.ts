@@ -102,6 +102,23 @@ test("capture, disposal and context loss retire pending frames and fences", (t) 
   assert.equal(f.frames.size, 0);
 });
 
+test("the next frame receives only confirmed GPU wait from a pending fence", (t) => {
+  const f = fixture(t);
+  let now = 10;
+  t.mock.method(performance, "now", () => now);
+  const waits: number[] = [];
+  const render = (wait: number) => waits.push(wait);
+  f.pacer.request(render);
+  f.busy(true);
+  now = 50;
+  f.pacer.request(render);
+  f.busy(false);
+  now = 100;
+  f.tick();
+  f.pacer.request(render);
+  assert.deepEqual(waits, [0, 40, 0]);
+});
+
 test("a ready GPU waits for camera-dependent scene updates before presenting", (t) => {
   const f = fixture(t);
   const painted: string[] = [];

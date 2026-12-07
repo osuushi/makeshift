@@ -131,7 +131,7 @@ export class PlaneCutFeedback {
         `Target · ${this.name(target.body, "Body")}${target.faces ? ` · ${target.faces.length} faces` : ""}`,
       ]),
       ["tool", `Cutter · ${this.cutterName()}`],
-      ["result", status],
+      [this.cutter && !this.valid && !busy ? "error" : "result", status],
     ]) {
       const row = document.createElement("p");
       row.dataset.role = role;

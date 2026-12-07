@@ -5,7 +5,6 @@ import { orient } from "./ui-blend-edit.mjs";
 import { worldClick } from "./ui-face-offset.mjs";
 import { at, drag, inspect, reset } from "./ui-helpers.mjs";
 import { planeHover } from "./ui-plane-hover.mjs";
-import { pickPlane } from "./ui-plane-targets.mjs";
 import { chooseTool } from "./ui-tools.mjs";
 
 async function finishExtrusion(page, point, distance) {
@@ -59,6 +58,14 @@ export async function faceCutReferenceRoute(page, name) {
   assert.ok(state.preview);
   assert.equal(state.bodyRendering.planeCutEdges.length, 1);
   assert.equal(state.bodyRendering.planeCutTargets.length, 1);
+  const references = state.bodyRendering.planeCutReferenceEdges;
+  assert.ok(references.length, "Face cutter outlines are drawn in the 3D scene");
+  assert.equal(references.length, new Set(references).size, "Shared edges are outlined once");
+  const bodyEdges = new Set(state.preview.bodies.flatMap((body) => body.edges.map(({ id }) => id)));
+  assert.ok(
+    references.every((edge) => bodyEdges.has(edge)),
+    "Outlines belong to displayed bodies",
+  );
   await page
     .locator(".plane-cut-inputs")
     .filter({ hasText: "Cutter · Body 1 · curved face" })
@@ -68,8 +75,10 @@ export async function faceCutReferenceRoute(page, name) {
   const hasCircle = async () =>
     (await inspect(page)).preview.bodies[1].edges.some((edge) => edge.curve?.kind === "circle");
   assert.equal(await hasCircle(), true);
-  await pickPlane(page, "YZ");
-  assert.equal(await hasCircle(), false, "A plane replaces the curved reference");
+  await orient(page, [1, 0.2, 0.2]);
+  await planeHover(page, [0, -18, 17], `${name}-world-grid`, { maxCoverage: 0.05 });
+  await worldClick(page, [0, -18, 17]);
+  assert.equal(await hasCircle(), false, "The hovered world plane replaces the curved reference");
   await chooseTool(page, "undo", "undo");
   assert.equal(await hasCircle(), true, "Temporary Undo restores the curved reference");
   await chooseTool(page, "redo", "redo");
@@ -80,6 +89,7 @@ export async function faceCutReferenceRoute(page, name) {
   await page.keyboard.press("Escape");
   assert.deepEqual((await inspect(page)).document, before);
   assert.equal((await inspect(page)).modelingSelection[0]?.kind, "face");
+  assert.deepEqual((await inspect(page)).bodyRendering.planeCutReferenceEdges, []);
   await pickReference(page);
   await page.keyboard.press("Enter");
   const imprinted = (await inspect(page)).document;

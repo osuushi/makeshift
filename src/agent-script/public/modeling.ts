@@ -1,6 +1,7 @@
 import type { Plane, Target, Vector } from "./common.js";
 import type { DecoratorScriptApi } from "./decorator.js";
 import type { MeshFitInput, MeshFitResult } from "./mesh-fit.js";
+import type { SmartObjectScriptApi } from "./smart-object.js";
 import type { TagScriptApi } from "./tag.js";
 import type { BodyTopology, FaceReplacement } from "./topology.js";
 export type Point = { x: number; y: number };
@@ -24,7 +25,7 @@ export interface SolidResult {
   bodies: { id: string; volume: number; faces: string[]; edges: string[] }[];
 }
 /** Distances mm, angles degrees. Await each call; parallel edits reject. */
-export interface MakeshiftScript extends DecoratorScriptApi, TagScriptApi {
+export interface MakeshiftScript extends DecoratorScriptApi, TagScriptApi, SmartObjectScriptApi {
   /** Create an ordinary editable solid from a target mesh and supplied closed quad layout of the same genus. */
   fitMesh(input: MeshFitInput): Promise<MeshFitResult>;
   /** Candidate topology, including analytic supports, trimmed loops and adjacency; no geometry edit. */

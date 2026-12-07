@@ -49,6 +49,6 @@
 .plane-cut-inputs [data-role="tool"] {
   color: var(--warning);
 }
-.plane-cut-inputs [data-role="result"] {
+.plane-cut-inputs [data-role="error"] {
   color: var(--danger);
 }

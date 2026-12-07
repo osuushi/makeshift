@@ -85,10 +85,12 @@ This is a broad filter: concavities, selected-face coverage and existing imprint
 may leave ineffective references selectable. Exact validation runs only on picking
 a reference. Canonical grids use the single primary visibility target with the navigation
 switch-angle hysteresis, smooth crossfades
-and selectable thresholds; saved
-plane and face candidate outlines remain visible. Hover adds a blue fill to exactly the reference the shared
-click picker would choose, including a face's actual visible surface. Entities rows highlight their own saved
-reference. Hover clears on leaving, navigation or tool exit and never changes geometry. Discovery does not create previews or alter history.
+and selectable thresholds. Saved planes keep their own scene outlines. Eligible face
+boundaries are colored within each body's batched outline, with the same camera and depth
+behavior as their bodies. Hover uses the same reference hit as clicking. World-plane
+hover highlights a small patch around the ray intersection. Face and saved-plane hover
+highlight their surfaces. Entities rows highlight their own saved reference.
+Hover clears on leaving, navigation or tool exit. Discovery does not create previews or alter history.
 Canonical references cover the viewport; saved plane patches can be picked throughout their displayed interiors,
 using the nearest eligible saved patch or face when they overlap. Primary canonical
 planes are always the lowest-priority valid reference, regardless of hit depth,

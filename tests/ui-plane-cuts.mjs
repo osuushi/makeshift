@@ -36,7 +36,11 @@ async function startCut(page, mode) {
   );
   const state = await inspect(page);
   assert.ok(state.bodyRendering.planeCutTargets.length, "Targets stay visible while picking");
-  assert.ok(await page.locator(".plane-candidate-outlines polyline").count());
+  assert.equal(
+    await page.getByRole("button", { name: "Use Plane 1", exact: true }).first().isVisible(),
+    true,
+    "The eligible saved plane stays available while picking",
+  );
   assert.equal(
     (await inspect(page)).planeTargets.find((p) => p.id === "XY").visible,
     false,

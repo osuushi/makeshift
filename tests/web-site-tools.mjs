@@ -54,8 +54,13 @@ export async function webSiteTools(browser, url) {
     assert.equal(run.changed, true, JSON.stringify(run));
     assert.ok(Math.abs(run.result - Math.PI * 90) < 0.001);
     assert.equal((await inspect(page)).document.bodies.length, 1);
+    const newBench = await checkWebBenches(page, cad, call);
+    await checkVisibility(page, cad, (action, ids) =>
+      call("makeshift_visibility", { action, ids }),
+    );
     await chooseTool(page, "undo", "undo");
     assert.equal((await inspect(page)).document.sketches.length, 0);
+    await webSmartObjects(page, cad, call);
     assert.equal(await fs("cat", { path }), source);
     await chooseTool(page, "new document", "new");
     await page
@@ -70,12 +75,115 @@ export async function webSiteTools(browser, url) {
     assert.match(failure.error, /rollback/);
     assert.equal((await cad("inspect")).sketches.length, 0);
     const running = cad("run", { source: "while(true){}" });
-    await page.getByRole("button", { name: "Cancel script" }).click();
+    const cancel = page.getByRole("button", { name: "Cancel script" });
+    await cancel.waitFor();
+    assert.match((await call("makeshift_bench", { action: "create" })).error, /current operation/);
+    await cancel.click();
     assert.match((await running).error, /cancel/i);
     await reopenWorkspace(page, fs, path, source);
+    const reopenedBench = await call("makeshift_bench", { action: "inspect", bench: newBench });
+    assert.ok(Math.abs(reopenedBench.sketches[0].profiles[0].area - Math.PI * 16) < 0.001);
   } finally {
     await page.close();
   }
+}
+
+async function checkWebBenches(page, cad, call) {
+  const bench = (action, args = {}) => call("makeshift_bench", { action, ...args });
+  const original = (await bench("list")).activeBench;
+  const created = await bench("create");
+  const secondTab = page.getByRole("tab", { name: "Bench 2", selected: true });
+  await secondTab.waitFor();
+  await settled(page);
+  const listed = await bench("list");
+  assert.deepEqual(listed, created);
+  const second = listed.activeBench;
+  assert.deepEqual(listed.benches, [
+    { id: original, name: "Bench 1" },
+    { id: second, name: "Bench 2" },
+  ]);
+  assert.equal(listed.editingBench, second);
+  assert.deepEqual((await cad("inspect")).bodies, []);
+  const overview = await bench("inspect", { bench: original });
+  const body = overview.bodies[0];
+  assert.ok(Math.abs(body.volume - Math.PI * 90) < 0.001);
+  assert.equal("visible" in body, false);
+  assert.deepEqual((await bench("inspect", { bench: original, id: body.id })).geometry, body);
+  assert.match(
+    (await bench("inspect", { bench: second, id: body.id })).error,
+    /Unknown geometry ID/,
+  );
+  assert.match((await bench("open", { bench: "missing" })).error, /Unknown bench ID/);
+  assert.equal(await secondTab.count(), 1);
+  const run = await cad("run", {
+    source:
+      'return await makeshift.createSketch({plane:"XY",curves:[{kind:"circle",center:{x:0,y:0},radius:4}]});',
+  });
+  assert.equal(run.changed, true, JSON.stringify(run));
+  assert.equal((await bench("open", { bench: original })).editingBench, original);
+  await page.getByRole("tab", { name: "Bench 1", selected: true }).waitFor();
+  assert.equal((await cad("inspect")).bodies[0].id, body.id);
+  return second;
+}
+
+async function checkVisibility(page, cad, visibility) {
+  const { sketches, bodies } = await cad("inspect");
+  const ids = [sketches[0].id, bodies[0].id];
+  const expected = (visible) => ({ entities: ids.map((id) => ({ id, visible })) });
+  assert.deepEqual(await visibility("show", ids), expected(true));
+  assert.match((await visibility("hide", [...ids, "missing-id"])).error, /Unknown sketch or body/);
+  await page.getByRole("button", { name: "Hide Sketch 1", exact: true }).waitFor();
+  await page.getByRole("button", { name: "Hide Body 1", exact: true }).waitFor();
+  assert.deepEqual(await visibility("hide", ids), expected(false));
+  const hidden = await cad("inspect");
+  assert.equal(hidden.sketches[0].visible, false);
+  assert.equal(hidden.bodies[0].visible, false);
+  await page.getByRole("button", { name: "Show Sketch 1", exact: true }).waitFor();
+  await page.getByRole("button", { name: "Show Body 1", exact: true }).waitFor();
+  assert.deepEqual(await visibility("show", ids), expected(true));
+}
+
+async function webSmartObjects(page, cad, call) {
+  const bench = (action, args = {}) => call("makeshift_bench", { action, ...args });
+  const { activeBench } = await bench("list");
+  const run = await cad("run", {
+    source: `
+      const sketch = await makeshift.createSketch({
+        plane:"XY", curves:[{kind:"circle", center:{x:4,y:0}, radius:2}],
+      });
+      const {source,instance} = await makeshift.createSmartObject({
+        name:"Link source", selection:{sketches:[sketch.sketch]},
+      });
+      const [copy] = await makeshift.placeSmartObject({source:source.id});
+      return (await makeshift.replaceSmartObjects({
+        source:source.id, groups:[{instances:[instance.id,copy.id]}],
+      }))[0];
+    `,
+  });
+  assert.equal(run.changed, true, JSON.stringify(run));
+  assert.equal(run.result.transform[3], 4);
+  const view = await cad("inspect");
+  assert.deepEqual(
+    view.smartObjects.map(({ id }) => id),
+    [run.result.id],
+  );
+  assert.deepEqual(await cad("inspect", { id: run.result.id }), {
+    kind: "smart-object",
+    ...run.result,
+  });
+  const scoped = await bench("inspect", { bench: activeBench });
+  assert.deepEqual(scoped.smartObjects, [{ kind: "smart-object", ...run.result }]);
+  const listed = await bench("list");
+  assert.equal(listed.activeBench, activeBench);
+  assert.ok(listed.benches.some(({ id }) => id === run.result.source));
+  const source = await bench("inspect", { bench: run.result.source });
+  assert.equal(source.sketches.length, 1);
+  assert.equal((await bench("list")).activeBench, activeBench);
+  await chooseTool(page, "undo", "undo");
+  assert.deepEqual((await cad("inspect")).smartObjects, []);
+  const read = await cad("run", { source: "return await makeshift.smartObjects()" });
+  assert.equal(read.changed, false);
+  assert.ok(read.result.sources.some(({ id }) => id === run.result.source));
 }
 
 async function reopenWorkspace(page, fs, path, source) {

@@ -24,11 +24,14 @@ export function inspectBodyRendering(scene: THREE.Scene) {
   }[] = [];
   const planeCutTargets: { body: string; face: string }[] = [];
   const planeCutEdges: { body: string; edge: string }[] = [];
+  const planeCutReferenceEdges: string[] = [];
   let created = 0,
     disposed = 0;
   scene.traverse((object) => {
     if (object.userData.planeCutTarget) planeCutTargets.push(object.userData.planeCutTarget);
     if (object.userData.planeCutEdge) planeCutEdges.push(object.userData.planeCutEdge);
+    if (object.userData.planeCutReferenceEdges)
+      planeCutReferenceEdges.push(...object.userData.planeCutReferenceEdges);
     const operand = object.userData.booleanOperand;
     if (operand) {
       const mesh = object as THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
@@ -64,5 +67,13 @@ export function inspectBodyRendering(scene: THREE.Scene) {
       decoratorInvalid: mesh.userData.decoratorInvalid === true,
     });
   });
-  return { faces, booleanOperands, planeCutTargets, planeCutEdges, created, disposed };
+  return {
+    faces,
+    booleanOperands,
+    planeCutTargets,
+    planeCutEdges,
+    planeCutReferenceEdges,
+    created,
+    disposed,
+  };
 }

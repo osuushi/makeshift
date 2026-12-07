@@ -46,9 +46,20 @@ belong to saved, editable [gear groups](gears.md), including all three display m
 The default and non-gear appearance choices are device preferences outside files and
 Undo; none of these display choices turns decorators into native BRep.
 The compositor excludes only a surface's own supports when resolving occlusion,
-then blends its configured opacity once. Section caps contribute depth from the
-complete body shell, so cut material hides previews while cavities remain open.
+then blends its configured opacity once. In the orthographic viewport, offscreen
+previews skip compositing. Previews share depth passes when their projected bounds
+are disjoint and their support exclusions, adjoining faces and replacement
+occluders cannot change another preview's depth. Each surface keeps its own end
+planes, and overlapping previews retain their depth and draw order. Bodies whose
+projected drawing bounds miss an entire batch are skipped in its depth pass.
+Section caps contribute depth from the complete body shell, so cut material
+hides previews while cavities remain open.
 This depth pass does not change the visible cap patterns or their overlap blending.
+While the camera moves, a full frame that takes at least 32 ms to submit, or a
+GPU frame still busy after 32 ms, switches previews to a temporary tint on their
+supporting faces. These faces use ordinary body depth, clipping and visibility.
+The configured display returns 160 ms after the last view change. The preview
+worker keeps its results and display preferences during navigation.
 In body X-ray mode, every decorator follows
 its owning body into the normal or X-ray layer, including fallback color and texture
 previews. The body layer opacity then fades the body and its decorations together;

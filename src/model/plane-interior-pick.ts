@@ -8,6 +8,7 @@ import type { SketchEditor } from "../sketch/editor.js";
 import { minimumPlaneBounds, type PlaneBounds, planeCorners } from "../sketch/plane-bounds.js";
 import { type PlaneFrame, type PlaneId, type Point, planes } from "../sketch/planes.js";
 import { pickFace } from "./body-picking.js";
+import { screenRay } from "./body-ray-hits.js";
 
 export type PlaneReferenceSource =
   | { kind: "face"; body: string; face: string }
@@ -19,6 +20,7 @@ export interface PlaneInterior {
   vertices: number[];
   depth: number;
   source: PlaneReferenceSource;
+  point?: Point;
 }
 
 /** Canonical references cover the view; saved planes retain their displayed bounds. */
@@ -38,15 +40,7 @@ export function planeInteriors(
   accepts: (frame: PlaneFrame) => boolean,
   faceHit: ReturnType<typeof pickFace> | null = pickFace(editor, screen),
 ): PlaneInterior[] {
-  const rect = editor.world.canvas.getBoundingClientRect();
-  const ray = new THREE.Raycaster();
-  ray.setFromCamera(
-    new THREE.Vector2(
-      ((screen.x - rect.left) / rect.width) * 2 - 1,
-      1 - ((screen.y - rect.top) / rect.height) * 2,
-    ),
-    editor.world.camera,
-  );
+  const ray = screenRay(editor, screen);
   const face =
     faceHit &&
     editor.display.bodies
@@ -87,22 +81,23 @@ export function planeInteriors(
     const u = new THREE.Vector3(...frame.u),
       v = new THREE.Vector3(...frame.v);
     const plane = new THREE.Plane().setFromNormalAndCoplanarPoint(u.clone().cross(v), origin);
-    const hit = ray.ray.intersectPlane(plane, new THREE.Vector3());
+    const hit = ray.intersectPlane(plane, new THREE.Vector3());
     if (!hit || !editor.world.visiblePoint(hit)) continue;
     const local = hit.clone().sub(origin);
+    const point = { x: local.dot(u), y: local.dot(v) };
     const bounds =
       source.kind === "world-plane"
         ? canonicalPlaneBounds(editor.world, frame)
         : editor.world.planeBounds(frame);
     if (
-      local.dot(u) < bounds.minX ||
-      local.dot(u) > bounds.maxX ||
-      local.dot(v) < bounds.minY ||
-      local.dot(v) > bounds.maxY
+      point.x < bounds.minX ||
+      point.x > bounds.maxX ||
+      point.y < bounds.minY ||
+      point.y > bounds.maxY
     )
       continue;
     const depth = hit.distanceTo(editor.world.camera.position);
-    choices.push({ frame, depth, vertices: planePatchVertices(frame, bounds), source });
+    choices.push({ frame, depth, vertices: planePatchVertices(frame, bounds), source, point });
   }
   return choices.sort((a, b) => {
     const priority =

@@ -357,6 +357,14 @@ body bounds are conservative kernel bounds. One or two measurable targets use th
 existing kernel measurement path, including its units, approximation flag and errors.
 Other selection shapes return geometry with no invented measurement.
 
+`makeshift bench` lists the drawing's bench names and stable IDs in tab order,
+including the active tab and the bench being edited. `makeshift inspect --bench
+BENCH_ID [ID]` reads accepted geometry independently of the viewport. `makeshift
+bench BENCH_ID` opens that tab through the editor's ordinary bench-switch path,
+restoring its saved session view before rendering or modeling.
+`makeshift new-bench` uses the editor's New bench action to create and open an
+automatically named blank bench and returns its ID as `activeBench`.
+
 A narrow preload request/reply reads renderer-owned selection/camera/visibility.
 Requests reject active edits, camera transitions, file operations and a changed accepted
 document during an asynchronous read. Existing per-launch revocation remains in force.
@@ -596,6 +604,13 @@ acceptance reject the request. Modeling accepts face, edge, body and sketch IDs;
 curve/group IDs from its active sketch. Invalid or incompatible targets reject the
 entire request. Workspace changes remain explicit; point, profile and plane targets
 are not yet writable through this CLI command.
+
+`makeshift visibility hide|show ID...` sets the visibility of the given sketch and
+body IDs from `makeshift inspect`. A batch can mix sketches and bodies. All IDs
+must resolve before the view changes. The command uses the Entities panel action,
+including clearing affected selection and exiting a hidden active sketch. Showing
+a body also restores the body layer if it was hidden globally. Visibility stays
+in the active view, outside geometry Undo and drawing saves.
 
 ## Direct actions and typed face queries
 

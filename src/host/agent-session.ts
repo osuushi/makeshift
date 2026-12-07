@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { app, type BrowserWindow, clipboard } from "electron";
-import type { InspectionCommand } from "../agent/inspection-protocol.js";
+import type { InspectionRequest } from "../agent/inspection-protocol.js";
 import type { AgentReply, AgentRequest } from "../agent/protocol.js";
 import type { ScriptRequest } from "../agent-script/api.js";
 import type { DocumentStatus } from "../model/document-host.js";
@@ -43,11 +43,7 @@ export class AgentSession {
   documentStatus = (): DocumentStatus => {
     throw new Error("The document is not attached.");
   };
-  inspect = async (
-    _command: InspectionCommand,
-    _entity: string | undefined,
-    _directory: string,
-  ): Promise<unknown> => {
+  inspect = async (_request: InspectionRequest, _directory: string): Promise<unknown> => {
     throw new Error("The document is not attached.");
   };
   constructor(
@@ -211,7 +207,7 @@ export class AgentSession {
           if (this.workspace.cwd !== cwd) throw new Error("This Makeshift connection has closed.");
           return this.documentStatus();
         },
-        (command, entity, directory) => this.inspect(command, entity, directory),
+        (request, directory) => this.inspect(request, directory),
         (request, channel) => this.script(request, channel),
         (input, output) => {
           if (!this.preview) throw new Error("Preview requires the desktop document.");

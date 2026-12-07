@@ -1,6 +1,6 @@
 import { writeFile } from "node:fs/promises";
 import { delimiter, join } from "node:path";
-import type { InspectionCommand } from "../agent/inspection-protocol.js";
+import type { InspectionRequest } from "../agent/inspection-protocol.js";
 import { guide, types } from "../agent-cli/guide.js";
 import { startupGuide } from "../agent-cli/startup-guide.js";
 import type { ScriptRequest } from "../agent-script/api.js";
@@ -15,26 +15,23 @@ export async function prepareOrientation(
   cwd: string,
   env: NodeJS.ProcessEnv,
   status: () => DocumentStatus,
-  inspect: (
-    command: InspectionCommand,
-    entity: string | undefined,
-    directory: string,
-  ) => Promise<unknown>,
+  inspect: (request: InspectionRequest, directory: string) => Promise<unknown>,
   script: (request: ScriptRequest, channel: string) => Promise<unknown>,
   preview?: (input: string | undefined, output: string) => Promise<unknown>,
   seedWorkspaceGuide = true,
 ): Promise<AgentConnection> {
   const connection = await AgentConnection.create((request, directory) => {
+    const { command, entity, bench, script: input } = request;
     const current = status();
-    if (request.command === "preview") {
+    if (command === "preview") {
       if (!preview) throw new Error("Preview is unavailable.");
-      return preview(request.entity, directory);
+      return preview(entity, directory);
     }
-    if (request.command === "script") {
-      if (!request.script) throw new Error("Invalid script request");
-      return script(request.script, directory);
+    if (command === "script") {
+      if (!input) throw new Error("Invalid script request");
+      return script(input, directory);
     }
-    if (request.command !== "status") return inspect(request.command, request.entity, directory);
+    if (command !== "status") return inspect({ command, entity, bench }, directory);
     return {
       application: "Makeshift",
       document: {
@@ -50,6 +47,9 @@ export async function prepareOrientation(
         "status",
         "selection",
         "select",
+        "bench",
+        "new-bench",
+        "visibility",
         "inspect",
         "render",
         "run",

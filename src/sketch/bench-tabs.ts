@@ -1,6 +1,7 @@
 import type { BenchEdit } from "../model/benches.js";
 import { validName } from "../security/text.js";
 import { toolCatalog } from "../tools/catalog.js";
+import { benchEditReason, runBenchEdit } from "./bench-actions.js";
 import type { SketchEditor } from "./editor.js";
 import { sketchIcon } from "./sketch-icons.js";
 import "./bench-tabs.css";
@@ -58,13 +59,7 @@ export class BenchTabs {
     this.strip.remove();
   }
 
-  private unavailable = () =>
-    this.editor.workspaceEntry.reason() ??
-    (this.editor.world.navigation.dragging
-      ? "Finish the current drag first"
-      : this.editor.world.cameraTransitioning
-        ? "Wait for the view to settle"
-        : null);
+  private unavailable = () => benchEditReason(this.editor);
 
   private focus(id = this.editor.store.activeBench): void {
     const button = this.buttons.get(id);
@@ -74,10 +69,8 @@ export class BenchTabs {
 
   private apply(edit: BenchEdit): void {
     if (this.unavailable()) return;
-    void toolCatalog(this.editor).activate({
-      finishEdit: false,
-      reason: this.unavailable,
-      run: () => this.request(edit),
+    void runBenchEdit(this.editor, edit).then((changed) => {
+      if (changed) this.focus(edit.action === "rename" ? edit.id : undefined);
     });
   }
 
