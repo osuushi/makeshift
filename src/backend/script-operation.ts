@@ -1,5 +1,9 @@
 import { tagSummary } from "../agent/inspection-fields.js";
-import type { ScriptOperation, ScriptResult } from "../agent-script/api.js";
+import type {
+  ScriptOperation,
+  ScriptResult,
+  SmartObjectScriptOperation,
+} from "../agent-script/api.js";
 import { emptySketch, newId, type SketchDocument, withSketch } from "../sketch/document.js";
 import { planes, validateFrame } from "../sketch/planes.js";
 import { profilesFor } from "../sketch/profiles.js";
@@ -23,7 +27,7 @@ export async function scriptOperation(
   document: SketchDocument,
   operation: Exclude<
     ScriptOperation,
-    import("../agent-script/decorators.js").DecoratorScriptOperation
+    import("../agent-script/decorators.js").DecoratorScriptOperation | SmartObjectScriptOperation
   >,
   solids: SolidEdits,
   solver: NativeSolver,

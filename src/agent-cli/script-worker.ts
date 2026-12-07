@@ -1,5 +1,6 @@
 import { pathToFileURL } from "node:url";
 import type { ScriptApi, ScriptOperation } from "../agent-script/api.js";
+import type { SmartObjectScriptApi } from "../agent-script/public/smart-object.js";
 
 let pending: { resolve(value: unknown): void; reject(error: Error): void } | null = null;
 let failed = false;
@@ -16,6 +17,28 @@ function call(operation: ScriptOperation): Promise<unknown> {
     process.send?.({ kind: "operation", operation });
   });
 }
+const smartObjectApi: SmartObjectScriptApi = {
+  smartObjects: () =>
+    call({ kind: "smartObjects", input: {} }) as ReturnType<ScriptApi["smartObjects"]>,
+  createSmartObject: (input) =>
+    call({ kind: "createSmartObject", input }) as ReturnType<ScriptApi["createSmartObject"]>,
+  placeSmartObject: (input) =>
+    call({ kind: "placeSmartObject", input }) as ReturnType<ScriptApi["placeSmartObject"]>,
+  transformSmartObjects: (input) =>
+    call({ kind: "transformSmartObjects", input }) as ReturnType<
+      ScriptApi["transformSmartObjects"]
+    >,
+  partitionSmartObjects: (input) =>
+    call({ kind: "partitionSmartObjects", input }) as ReturnType<
+      ScriptApi["partitionSmartObjects"]
+    >,
+  replaceSmartObjects: (input) =>
+    call({ kind: "replaceSmartObjects", input }) as ReturnType<ScriptApi["replaceSmartObjects"]>,
+  detachSmartObjects: (input) =>
+    call({ kind: "detachSmartObjects", input }) as ReturnType<ScriptApi["detachSmartObjects"]>,
+  deleteSmartObjects: (input) =>
+    call({ kind: "deleteSmartObjects", input }) as ReturnType<ScriptApi["deleteSmartObjects"]>,
+};
 process.on(
   "message",
   (message: {
@@ -33,6 +56,7 @@ process.on(
       } else waiting?.resolve(message.value);
     } else if (message.kind === "start") {
       const api: ScriptApi = {
+        ...smartObjectApi,
         fitMesh: (input) => call({ kind: "fitMesh", input }) as ReturnType<ScriptApi["fitMesh"]>,
         taggedGroups: () =>
           call({ kind: "taggedGroups", input: {} }) as ReturnType<ScriptApi["taggedGroups"]>,

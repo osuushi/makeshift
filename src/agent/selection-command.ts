@@ -59,9 +59,9 @@ export function changeAgentSelection(editor: SketchEditor, input: string): void 
     );
     editor.selectTargets(combine(editor.selected.targets, wanted, mode, targetKey));
   } else {
-    if (targets.some((t) => !["face", "edge", "body", "sketch"].includes(t.kind)))
+    if (targets.some((t) => !["face", "edge", "body", "sketch", "smart-object"].includes(t.kind)))
       throw new Error(
-        "Enter the sketch before selecting its curves or groups. Supported model targets: faces, edges, bodies and sketches.",
+        "Enter the sketch before selecting its curves or groups. Supported model targets: faces, edges, bodies, sketches and smart objects.",
       );
     const wanted = targets as ModelingTarget[];
     editor.modeling.targets = combine(editor.modeling.targets, wanted, mode, modelingKey);

@@ -60,6 +60,7 @@ export async function webSiteTools(browser, url) {
     );
     await chooseTool(page, "undo", "undo");
     assert.equal((await inspect(page)).document.sketches.length, 0);
+    await webSmartObjects(page, cad, call);
     assert.equal(await fs("cat", { path }), source);
     await chooseTool(page, "new document", "new");
     await page
@@ -140,6 +141,47 @@ async function checkVisibility(page, cad, visibility) {
   await page.getByRole("button", { name: "Show Sketch 1", exact: true }).waitFor();
   await page.getByRole("button", { name: "Show Body 1", exact: true }).waitFor();
   assert.deepEqual(await visibility("show", ids), expected(true));
+}
+
+async function webSmartObjects(page, cad, call) {
+  const bench = (action, args = {}) => call("makeshift_bench", { action, ...args });
+  const { activeBench } = await bench("list");
+  const run = await cad("run", {
+    source: `
+      const sketch = await makeshift.createSketch({
+        plane:"XY", curves:[{kind:"circle", center:{x:4,y:0}, radius:2}],
+      });
+      const {source,instance} = await makeshift.createSmartObject({
+        name:"Link source", selection:{sketches:[sketch.sketch]},
+      });
+      const [copy] = await makeshift.placeSmartObject({source:source.id});
+      return (await makeshift.replaceSmartObjects({
+        source:source.id, groups:[{instances:[instance.id,copy.id]}],
+      }))[0];
+    `,
+  });
+  assert.equal(run.changed, true, JSON.stringify(run));
+  assert.equal(run.result.transform[3], 4);
+  const view = await cad("inspect");
+  assert.deepEqual(
+    view.smartObjects.map(({ id }) => id),
+    [run.result.id],
+  );
+  assert.deepEqual(await cad("inspect", { id: run.result.id }), {
+    kind: "smart-object",
+    ...run.result,
+  });
+  const listed = await bench("list");
+  assert.equal(listed.activeBench, activeBench);
+  assert.ok(listed.benches.some(({ id }) => id === run.result.source));
+  const source = await bench("inspect", { bench: run.result.source });
+  assert.equal(source.sketches.length, 1);
+  assert.equal((await bench("list")).activeBench, activeBench);
+  await chooseTool(page, "undo", "undo");
+  assert.deepEqual((await cad("inspect")).smartObjects, []);
+  const read = await cad("run", { source: "return await makeshift.smartObjects()" });
+  assert.equal(read.changed, false);
+  assert.ok(read.result.sources.some(({ id }) => id === run.result.source));
 }
 
 async function reopenWorkspace(page, fs, path, source) {

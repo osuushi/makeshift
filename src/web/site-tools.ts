@@ -36,7 +36,7 @@ interface DrawingCommand {
 const drawingDefinition = {
   name: "makeshift_run",
   description:
-    "Inspect the current bench, get the makeshift scripting API types, or run JavaScript against the current bench. Use makeshift_bench to list, inspect, open or create benches. Await each makeshift method. Return a JSON value. A successful edit is one Undo step.",
+    "Inspect the current bench, get the makeshift scripting API types, or run JavaScript against the current bench’s geometry and smart objects. Use makeshift_bench to list, inspect, open or create benches. Await each makeshift method. Return a JSON value. A successful edit is one Undo step.",
   inputSchema: {
     type: "object",
     additionalProperties: false,

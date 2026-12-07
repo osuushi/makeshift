@@ -1,4 +1,5 @@
 import type { MakeshiftScript } from "./public/modeling.js";
+import type { SmartObjectScriptApi } from "./public/smart-object.js";
 
 export type { MeshFitResult } from "./public/mesh-fit.js";
 export type {
@@ -23,6 +24,10 @@ export type ScriptOperation = {
   };
 }[Method];
 export type ScriptResult = Awaited<ReturnType<MakeshiftScript[Method]>>;
+export type SmartObjectScriptOperation = Extract<
+  ScriptOperation,
+  { kind: keyof SmartObjectScriptApi }
+>;
 
 export interface ScriptRequest {
   action: "begin" | "step" | "finish" | "cancel" | "poll";
