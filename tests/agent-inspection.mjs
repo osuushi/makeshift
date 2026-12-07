@@ -117,6 +117,7 @@ try {
   );
   assert.deepEqual((await inspect(page)).document, before.document);
   assert.deepEqual((await query("selection")).context.camera, selection.context.camera);
+  await page.getByRole("button", { name: "Offset faces", exact: true }).click();
   const offsetMode = page.getByRole("combobox", { name: "Offset mode", exact: true });
   await offsetMode.waitFor();
   await (await relativeOffsetInput(page)).fill("1");
