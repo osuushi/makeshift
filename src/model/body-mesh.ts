@@ -2,6 +2,13 @@ import * as THREE from "three";
 import { mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
 import { stableClipping } from "../sketch/stable-clipping.js";
 
+const faceStencil = {
+  stencilWrite: true,
+  stencilWriteMask: 6,
+  stencilFunc: THREE.AlwaysStencilFunc,
+  stencilZPass: THREE.ReplaceStencilOp,
+};
+
 export function faceGeometry(vertices: number[], normals?: number[]): THREE.BufferGeometry {
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute("position", new THREE.Float32BufferAttribute(vertices, 3));
@@ -19,14 +26,22 @@ export function faceMaterial(): THREE.MeshStandardMaterial {
       roughness: 0.75,
       metalness: 0,
       side: THREE.DoubleSide,
-      stencilWrite: true,
+      ...faceStencil,
       stencilRef: 2,
-      stencilWriteMask: 6,
-      stencilFunc: THREE.AlwaysStencilFunc,
-      stencilZPass: THREE.ReplaceStencilOp,
       polygonOffset: true,
       polygonOffsetFactor: 1,
       polygonOffsetUnits: 1,
+    }),
+  );
+}
+
+export function faceDepthMaterial(stencilRef: number): THREE.MeshBasicMaterial {
+  return stableClipping(
+    new THREE.MeshBasicMaterial({
+      ...faceStencil,
+      stencilRef,
+      side: THREE.DoubleSide,
+      colorWrite: false,
     }),
   );
 }

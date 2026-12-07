@@ -4,6 +4,7 @@ import {
   decoratorPreviewLayer,
   type PreviewSurface,
 } from "../src/decorators/preview-compositor.js";
+import { faceMaterial } from "../src/model/body-mesh.js";
 
 export function previewRenderChecks() {
   const renderer = new THREE.WebGLRenderer({ antialias: true, stencil: true });
@@ -44,21 +45,31 @@ export function previewRenderChecks() {
       throw new Error(`Recessed preview remains occluded: ${revealed}`);
     const faded = checkOpacity(red, pixel, revealed);
     const coincident = checkCoplanarFace(scene, red, pixel);
-    const blocker = new THREE.Mesh(
-      new THREE.PlaneGeometry(3, 3),
-      new THREE.MeshBasicMaterial({ color: "blue" }),
+    const blockerBody = new THREE.Group();
+    blockerBody.userData.bodyDepthBounds = new THREE.Box3(
+      new THREE.Vector3(-1.5, -1.5, 0),
+      new THREE.Vector3(1.5, 1.5, 2),
     );
+    const blockerMaterial = faceMaterial();
+    blockerMaterial.color.set("blue");
+    const blocker = new THREE.Mesh(new THREE.PlaneGeometry(3, 3), blockerMaterial);
+    blocker.userData.decoratorFace = "blocker";
     blocker.position.z = 2;
-    scene.add(blocker);
+    blockerBody.add(blocker);
+    scene.add(blockerBody);
     const blocked = pixel([red]);
-    if (blocked[2] < 240 || blocked[0] > 10) throw new Error(`Foreground blocker lost: ${blocked}`);
+    if (blocked[2] < 220 || blocked[0] > 10 || blocked[1] > 10)
+      throw new Error(`Foreground blocker lost: ${blocked}`);
     blocker.position.z = 0.5;
     const hiddenBlocker = pixel([red]);
     if (hiddenBlocker.slice(0, 3).some((v) => v < 250))
       throw new Error(`Occluder behind own support lost: ${hiddenBlocker}`);
+    if (blocker.material !== blockerMaterial || !blockerMaterial.polygonOffset)
+      throw new Error("Body material was not restored after depth rendering");
     blocker.visible = false;
     const results = checkLayers(renderer, camera, support, red, green, pixel);
     checkXrayLayer(scene, red, green, pixel);
+    checkBatchedDepth(renderer, support, red, green, pixel);
     target.setSize(96, 80);
     renderer.setSize(96, 80);
     const resized = pixel([red], 48, 40);
@@ -93,6 +104,7 @@ function pixelReader(
       renderer.getRenderTarget() !== target ||
       scene.background !== background ||
       renderer.clippingPlanes !== clip ||
+      renderer.localClippingEnabled ||
       camera.layers.mask !== 1 ||
       !renderer.autoClear
     )
@@ -213,5 +225,67 @@ function checkXrayLayer(
   } finally {
     delete scene.userData.xrayHiddenBodies;
     green.mesh.visible = false;
+  }
+}
+
+function checkBatchedDepth(
+  renderer: THREE.WebGLRenderer,
+  support: THREE.Mesh,
+  red: PreviewSurface,
+  green: PreviewSurface,
+  pixel: (surfaces: PreviewSurface[], x?: number, y?: number) => number[],
+): void {
+  const render = renderer.render;
+  let depthPasses = 0;
+  renderer.render = (scene, camera) => {
+    if (renderer.getRenderTarget()?.depthTexture?.format === THREE.DepthStencilFormat)
+      depthPasses++;
+    render.call(renderer, scene, camera);
+  };
+  const greenFaces = green.faces;
+  support.visible = green.mesh.visible = true;
+  support.position.x = red.mesh.position.x = -1;
+  green.mesh.position.x = 1;
+  for (const object of [support, red.mesh, green.mesh]) object.scale.set(1 / 3, 1 / 3, 1);
+  green.faces = new Set();
+  red.clipPlanes = [new THREE.Plane(new THREE.Vector3(1, 0, 0), 1)];
+  green.clipPlanes = [new THREE.Plane(new THREE.Vector3(-1, 0, 0), 1)];
+  try {
+    const left = pixel([red, green], 20);
+    if (depthPasses !== 1 || left[0] < left[1] + 50)
+      throw new Error(`Separated previews should share one depth pass: ${depthPasses}; ${left}`);
+    const right = pixel([red, green], 44);
+    if (right[1] < right[0] + 50) throw new Error(`Second preview lost its clip plane: ${right}`);
+    for (const x of [12, 52])
+      if (
+        pixel([red, green], x)
+          .slice(0, 3)
+          .some((value) => value < 250)
+      )
+        throw new Error(`A batched preview ignored its own clip plane at pixel ${x}`);
+
+    // Still separate previews, but removing the left preview's support would
+    // incorrectly expose the right preview if both used the same depth pass.
+    support.position.x = 0;
+    support.scale.x = 1;
+    depthPasses = 0;
+    const blocked = pixel([red, green], 44);
+    if (depthPasses !== 2 || blocked.slice(0, 3).some((value) => value < 250))
+      throw new Error(`Another preview's support must still occlude: ${depthPasses}; ${blocked}`);
+
+    red.mesh.position.x = -5;
+    green.mesh.position.x = 5;
+    depthPasses = 0;
+    pixel([red, green]);
+    if (depthPasses) throw new Error("Offscreen previews should skip depth passes");
+  } finally {
+    renderer.render = render;
+    support.visible = green.mesh.visible = false;
+    for (const object of [support, red.mesh, green.mesh]) {
+      object.position.x = 0;
+      object.scale.set(1, 1, 1);
+    }
+    green.faces = greenFaces;
+    red.clipPlanes = green.clipPlanes = undefined;
   }
 }

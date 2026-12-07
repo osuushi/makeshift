@@ -40,7 +40,7 @@ export async function bodyMenuRoute(page, name) {
   assert.equal(await trigger.evaluate((el) => el === document.activeElement), true);
   assert.deepEqual((await inspect(page)).modelingSelection, before.modelingSelection);
   await trigger.click();
-  await page.getByRole("heading", { name: "Entities", exact: true }).click();
+  await page.getByRole("heading", { name: "Bodies (3)", exact: true }).click();
   assert.equal(await menu.isVisible(), false, "Outside click dismisses the menu");
   await trigger.click();
   await page.screenshot({ path: `.cache/sketch-review/${name}-body-menu.png` });

@@ -4,6 +4,7 @@ import * as THREE from "three";
 import { DocumentOwner } from "../src/backend/document-owner.js";
 import { BodyDrawable, sameBodyDrawing } from "../src/model/body-drawable.js";
 import { inspectBodyRendering } from "../src/model/body-render-inspection.js";
+import { featureEdges } from "../src/model/feature-edges.js";
 import { planes } from "../src/sketch/planes.js";
 import { profilesFor } from "../src/sketch/profiles.js";
 import { foregroundBodyLayer } from "../src/sketch/world-foreground.js";
@@ -152,6 +153,43 @@ test("face styling and source-chain highlighting preserve resources and dispose 
     assert.deepEqual(counts, { created: 6, disposed: 6 });
     assert.equal(drawing.group.children.length, 0);
     assert.equal(disposed, 1);
+  } finally {
+    owner.close();
+  }
+});
+
+test("one feature outline preserves each segment and follows hard-section visibility", async () => {
+  const owner = new DocumentOwner();
+  try {
+    const body = await prism(owner, square);
+    const drawing = new BodyDrawable(body, { created: 0, disposed: 0 });
+    try {
+      const lines = drawing.group.children.filter((object) => object instanceof THREE.LineSegments);
+      assert.equal(lines.length, 1);
+      const [outline] = lines;
+      const full = outline.geometry;
+      const positions = featureEdges(body).flatMap(({ points }) =>
+        points
+          .filter((_, index) => index % 3 === 0 && index + 5 < points.length)
+          .flatMap((_, i) => points.slice(i * 3, i * 3 + 6)),
+      );
+      assert.deepEqual(
+        outline.geometry.getAttribute("position").array,
+        Float32Array.from(positions),
+      );
+      drawing.sectionVisibility(null);
+      assert.equal(outline.geometry, full);
+      drawing.sectionVisibility({ ...planes.XY, origin: [0, 0, 11] });
+      assert.equal(outline.visible, false);
+      drawing.sectionVisibility(null);
+      assert.equal(outline.visible, true);
+      assert.deepEqual(
+        outline.geometry.getAttribute("position").array,
+        Float32Array.from(positions),
+      );
+    } finally {
+      drawing.dispose();
+    }
   } finally {
     owner.close();
   }
