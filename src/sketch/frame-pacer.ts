@@ -2,7 +2,9 @@
 export class FramePacer {
   private fence: WebGLSync | null = null;
   private scheduled: number | null = null;
-  private latest: (() => void) | null = null;
+  private latest: ((gpuWaitMs: number) => void) | null = null;
+  private submittedAt = 0;
+  private gpuWaitMs = 0;
 
   constructor(
     private readonly gl: WebGL2RenderingContext,
@@ -13,7 +15,7 @@ export class FramePacer {
     return this.latest !== null;
   }
 
-  request(render: () => void, force = false): void {
+  request(render: (gpuWaitMs: number) => void, force = false): void {
     if (force) this.reset();
     this.latest = render;
     // A fresh camera draw supersedes an older retry. Leaving that retry in
@@ -23,7 +25,7 @@ export class FramePacer {
     this.present(render, force);
   }
 
-  private present(render: () => void, force = false): void {
+  private present(render: (gpuWaitMs: number) => void, force = false): void {
     const gl = this.gl;
     if (gl.isContextLost()) {
       this.reset();
@@ -37,6 +39,8 @@ export class FramePacer {
     if (this.fence) {
       const status = gl.clientWaitSync(this.fence, 0, 0);
       if (status === gl.TIMEOUT_EXPIRED) {
+        // Only time we actually observed the previous frame still in flight.
+        this.gpuWaitMs = performance.now() - this.submittedAt;
         this.schedule();
         return;
       }
@@ -44,8 +48,11 @@ export class FramePacer {
       this.fence = null;
     }
     this.latest = null;
-    render();
+    const gpuWaitMs = this.gpuWaitMs;
+    this.gpuWaitMs = 0;
+    render(gpuWaitMs);
     this.fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    this.submittedAt = performance.now();
     gl.flush();
   }
 
@@ -60,6 +67,7 @@ export class FramePacer {
     if (this.scheduled !== null) cancelAnimationFrame(this.scheduled);
     this.scheduled = null;
     this.latest = null;
+    this.gpuWaitMs = 0;
     if (this.fence) this.gl.deleteSync(this.fence);
     this.fence = null;
   }

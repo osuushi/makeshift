@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import type { DecoratorCameraPreview } from "../decorators/preview-camera.js";
 import { type CameraState, defaultCameraPosition, restoreCamera } from "../model/camera-state.js";
 import { canonicalPlanes } from "../preferences/canonical-planes.js";
 import { onThemeChange } from "../preferences/theme.js";
@@ -46,6 +47,7 @@ export class World {
   depthBounds = (): THREE.Box3 => new THREE.Box3();
   readonly changed = new Set<() => void>();
   readonly renderOverlays = new Set<(occludeSections?: () => void) => void>();
+  decoratorCameraPreview: DecoratorCameraPreview | null = null;
   readonly renderForegroundOverlays = new Set<ForegroundOverlay>();
   readonly renderInteractionOverlays = new Set<() => void>();
   readonly canonicalVisibility = new CanonicalPlaneVisibility();

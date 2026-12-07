@@ -252,6 +252,7 @@ export class PreviewOverlaySurfaces {
   }
 
   private readonly render = (occludeSections?: () => void) => {
+    if (this.editor.world.decoratorCameraPreview?.tinting) return;
     const attached = this.style();
     if (this.group.visible) {
       const surfaces = [...this.surfaces, ...attached];
@@ -291,6 +292,9 @@ export class PreviewOverlaySurfaces {
 
   private readonly foreground = {
     render: this.render,
-    hasContent: () => this.group.visible && this.group.children.some((mesh) => mesh.visible),
+    hasContent: () =>
+      !this.editor.world.decoratorCameraPreview?.tinting &&
+      this.group.visible &&
+      this.group.children.some((mesh) => mesh.visible),
   };
 }

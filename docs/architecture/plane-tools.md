@@ -86,7 +86,7 @@ may leave ineffective references selectable. Exact validation runs only on picki
 a reference. Canonical grids use the single primary visibility target with the navigation
 switch-angle hysteresis, smooth crossfades
 and selectable thresholds. Saved planes keep their own scene outlines. Eligible face
-boundaries are styled on the existing body edges, with the same camera and depth
+boundaries are colored within each body's batched outline, with the same camera and depth
 behavior as their bodies. Hover uses the same reference hit as clicking. World-plane
 hover highlights a small patch around the ray intersection. Face and saved-plane hover
 highlight their surfaces. Entities rows highlight their own saved reference.

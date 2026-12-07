@@ -8,7 +8,7 @@ const server = await createServer({
   root: process.cwd(),
   cacheDir: ".cache/decorator-render-vite",
   server: { port: 0, watch: null, hmr: false },
-  optimizeDeps: { include: ["three"] },
+  optimizeDeps: { include: ["three", "three/addons/utils/BufferGeometryUtils.js"] },
 });
 await server.listen();
 try {

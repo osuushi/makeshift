@@ -14,6 +14,8 @@ import { featureEdges } from "./feature-edges.js";
 
 import { sectionVisibility } from "./section-visibility.js";
 
+const outlineColor = "#344657";
+
 interface Counts {
   created: number;
   disposed: number;
@@ -69,7 +71,14 @@ function disposeDrawable(object: THREE.Object3D): void {
 export class BodyDrawable {
   readonly group = new THREE.Group();
   private faces: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>[] = [];
-  private edges: THREE.Line<THREE.BufferGeometry, THREE.LineBasicMaterial>[] = [];
+  private edges: readonly Edge[];
+  private cutReferences?: ReadonlySet<string>;
+  private visibleEdges: ReadonlySet<string> | null = null;
+  private readonly depthBounds = new THREE.Box3();
+  private readonly outline = new THREE.LineSegments(
+    new THREE.BufferGeometry(),
+    stableClipping(new THREE.LineBasicMaterial({ color: outlineColor })),
+  );
   private highlights = new Map<string, { edge: Edge; line: Line2 }>();
   constructor(
     private body: BodyGeometry,
@@ -86,16 +95,11 @@ export class BodyDrawable {
       this.group.add(mesh);
       counts.created++;
     }
-    for (const edge of featureEdges(source)) {
-      const geometry = new THREE.BufferGeometry();
-      geometry.setAttribute("position", new THREE.Float32BufferAttribute(edge.points, 3));
-      const line = new THREE.Line(
-        geometry,
-        stableClipping(new THREE.LineBasicMaterial({ color: "#344657" })),
-      );
-      this.edges.push(line);
-      this.group.add(line);
-    }
+    this.edges = featureEdges(source);
+    this.replaceOutline(null);
+    this.updateDepthBounds();
+    this.group.userData.bodyDepthBounds = this.depthBounds;
+    this.group.add(this.outline);
     this.group.traverse((object) => object.layers.enable(foregroundBodyLayer));
   }
   get source(): BodyGeometry {
@@ -119,12 +123,9 @@ export class BodyDrawable {
         this.counts.created++;
         this.counts.disposed++;
       });
-      this.edges.forEach((line, i) => {
-        const geometry = new THREE.BufferGeometry();
-        geometry.setAttribute("position", new THREE.Float32BufferAttribute(edges[i].points, 3));
-        line.geometry.dispose();
-        line.geometry = geometry;
-      });
+      this.edges = edges;
+      this.replaceOutline(null);
+      this.updateDepthBounds();
     }
     this.body = body;
     return true;
@@ -171,21 +172,84 @@ export class BodyDrawable {
     this.faces.forEach((mesh, i) => {
       mesh.visible = kept.faces.has(this.body.faces[i].id);
     });
-    const edges = featureEdges(this.body);
-    this.edges.forEach((line, i) => {
-      line.visible = kept.edges.has(edges[i].id);
-    });
+    if (this.visibleEdges !== kept.edges) {
+      const previous = this.visibleEdges;
+      if (this.edges.some(({ id }) => (previous?.has(id) ?? true) !== kept.edges.has(id)))
+        this.replaceOutline(kept.edges);
+      else this.visibleEdges = kept.edges;
+    }
     for (const [id, item] of this.highlights) item.line.visible = !frame || kept.edges.has(id);
   }
+
   styleCutReferences(references?: ReadonlySet<string>): void {
-    const edges = featureEdges(this.body);
-    this.edges.forEach((line, i) => {
-      const id = edges[i].id;
-      const reference = references?.has(id) ? id : undefined;
-      if (line.userData.planeCutReferenceEdge === reference) return;
-      line.userData.planeCutReferenceEdge = reference;
-      line.material.color.set(reference ? "#287cbd" : "#344657");
-    });
+    if (!references?.size) references = undefined;
+    const current = this.cutReferences;
+    if (
+      references === current ||
+      (current &&
+        references?.size === current.size &&
+        [...references].every((id) => current.has(id)))
+    )
+      return;
+    this.cutReferences = references;
+    this.colorOutline();
+  }
+
+  private colorOutline(): void {
+    const { geometry, material, userData } = this.outline;
+    const references = this.cutReferences;
+    const visible = this.visibleEdges;
+    const highlighted = references
+      ? this.edges.filter(({ id }) => references.has(id) && (!visible || visible.has(id)))
+      : [];
+    userData.planeCutReferenceEdges = highlighted.map(({ id }) => id);
+    const colored = highlighted.length > 0;
+    if (material.vertexColors !== colored) {
+      material.vertexColors = colored;
+      material.color.set(colored ? "#ffffff" : outlineColor);
+      material.needsUpdate = true;
+    }
+    if (!colored) {
+      geometry.deleteAttribute("color");
+      return;
+    }
+    const colors = new Float32Array(geometry.getAttribute("position").count * 3);
+    const ordinary = new THREE.Color(outlineColor);
+    const cutter = new THREE.Color("#287cbd");
+    let offset = 0;
+    for (const { id, points } of this.edges) {
+      if (visible && !visible.has(id)) continue;
+      const color = references?.has(id) ? cutter : ordinary;
+      for (let i = 3; i < points.length; i += 3) {
+        color.toArray(colors, offset);
+        color.toArray(colors, offset + 3);
+        offset += 6;
+      }
+    }
+    geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+  }
+
+  private replaceOutline(visible: ReadonlySet<string> | null): void {
+    const segments: number[] = [];
+    for (const { id, points } of this.edges) {
+      if (visible && !visible.has(id)) continue;
+      for (let i = 3; i < points.length; i += 3) segments.push(...points.slice(i - 3, i + 3));
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.Float32BufferAttribute(segments, 3));
+    this.outline.geometry.dispose();
+    this.outline.geometry = geometry;
+    this.outline.visible = segments.length > 0;
+    this.visibleEdges = visible;
+    this.colorOutline();
+  }
+
+  private updateDepthBounds(): void {
+    this.depthBounds.makeEmpty();
+    for (const { geometry } of [...this.faces, this.outline]) {
+      geometry.computeBoundingBox();
+      if (geometry.boundingBox) this.depthBounds.union(geometry.boundingBox);
+    }
   }
   highlight(source: BodyGeometry, selected: ReadonlySet<string>, hover?: string): void {
     const edges = featureEdges(source).filter((edge) => selected.has(edge.id) || hover === edge.id);

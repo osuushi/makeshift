@@ -30,8 +30,8 @@ export function inspectBodyRendering(scene: THREE.Scene) {
   scene.traverse((object) => {
     if (object.userData.planeCutTarget) planeCutTargets.push(object.userData.planeCutTarget);
     if (object.userData.planeCutEdge) planeCutEdges.push(object.userData.planeCutEdge);
-    if (object.userData.planeCutReferenceEdge)
-      planeCutReferenceEdges.push(object.userData.planeCutReferenceEdge);
+    if (object.userData.planeCutReferenceEdges)
+      planeCutReferenceEdges.push(...object.userData.planeCutReferenceEdges);
     const operand = object.userData.booleanOperand;
     if (operand) {
       const mesh = object as THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
