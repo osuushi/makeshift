@@ -142,7 +142,7 @@ export function inspectionOverview(document: SketchDocument, view?: InspectionVi
     smartObjects: (document.smartObjects ?? []).map((object) => ({
       kind: "smart-object",
       ...object,
-      visible: !view.hidden.includes(object.id),
+      ...(view ? { visible: !view.hidden.includes(object.id) } : {}),
     })),
     taggedGroups: (document.taggedGroups ?? []).map(tagSummary),
     decorators: (document.decorators ?? []).map(decoratorSummary),

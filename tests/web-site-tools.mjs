@@ -171,6 +171,8 @@ async function webSmartObjects(page, cad, call) {
     kind: "smart-object",
     ...run.result,
   });
+  const scoped = await bench("inspect", { bench: activeBench });
+  assert.deepEqual(scoped.smartObjects, [{ kind: "smart-object", ...run.result }]);
   const listed = await bench("list");
   assert.equal(listed.activeBench, activeBench);
   assert.ok(listed.benches.some(({ id }) => id === run.result.source));
