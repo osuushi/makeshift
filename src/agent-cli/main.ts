@@ -6,9 +6,12 @@ import { runView } from "./run-view.js";
 
 try {
   const args = process.argv.slice(2);
+  const scoped = args[0] === "inspect" && args[1] === "--bench";
   if (
     args[0] !== "select" &&
-    args.length > (["inspect", "run", "view", "settings", "preview"].includes(args[0]) ? 2 : 1)
+    !scoped &&
+    args.length >
+      (["bench", "inspect", "run", "view", "settings", "preview"].includes(args[0]) ? 2 : 1)
   )
     throw new Error("Unexpected arguments; run makeshift help.");
   switch (args[0] ?? "help") {
@@ -37,12 +40,26 @@ try {
     case "preview":
       console.log(JSON.stringify(await runPreview(args[1]), null, 2));
       break;
+    case "inspect":
+      if (scoped && (!args[2] || args.length > 4))
+        throw new Error("Usage: makeshift inspect --bench BENCH_ID [ID]");
+      console.log(
+        JSON.stringify(
+          await (scoped
+            ? request("inspect", args[3], undefined, args[2])
+            : request("inspect", args[1])),
+          null,
+          2,
+        ),
+      );
+      break;
+    case "bench":
+    case "new-bench":
     case "settings":
     case "status":
     case "faces":
     case "context":
     case "selection":
-    case "inspect":
     case "render":
       console.log(JSON.stringify(await request(args[0], args[1]), null, 2));
       break;

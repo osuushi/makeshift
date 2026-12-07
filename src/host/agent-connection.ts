@@ -3,12 +3,12 @@ import { constants } from "node:fs";
 import { access, mkdtemp, open, readdir, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { InspectionCommand } from "../agent/inspection-protocol.js";
+import type { InspectionRequest } from "../agent/inspection-protocol.js";
 import type { ScriptRequest } from "../agent-script/api.js";
+import { validId } from "../security/text.js";
 
-export interface ConnectionRequest {
-  command: "status" | "script" | "preview" | InspectionCommand;
-  entity?: string;
+export interface ConnectionRequest extends Omit<InspectionRequest, "command"> {
+  command: "status" | "script" | "preview" | InspectionRequest["command"];
   script?: ScriptRequest;
 }
 
@@ -63,7 +63,13 @@ export class AgentConnection {
         path,
         constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK,
       );
-      let request: { capability?: unknown; command?: unknown; entity?: unknown; script?: unknown };
+      let request: {
+        capability?: unknown;
+        command?: unknown;
+        entity?: unknown;
+        bench?: unknown;
+        script?: unknown;
+      };
       try {
         const stat = await file.stat();
         if (!stat.isFile() || stat.size > 262144) throw new Error("Invalid Makeshift request.");
@@ -79,6 +85,8 @@ export class AgentConnection {
         typeof request.command !== "string" ||
         ![
           "status",
+          "bench",
+          "new-bench",
           "preview",
           "selection",
           "inspect",
@@ -93,16 +101,22 @@ export class AgentConnection {
         throw new Error("Unknown Makeshift command; run makeshift help.");
       if (
         request.entity !== undefined &&
-        (!["inspect", "select", "settings", "preview"].includes(request.command as string) ||
+        (!["bench", "inspect", "select", "settings", "preview"].includes(request.command) ||
           typeof request.entity !== "string" ||
           request.entity.length >
             (request.command === "select" ||
             request.command === "settings" ||
             request.command === "preview"
               ? 65536
-              : 256))
+              : 512))
       )
         throw new Error("Invalid inspection ID.");
+      if (
+        (request.bench !== undefined &&
+          (request.command !== "inspect" || !validId(request.bench))) ||
+        (request.command === "bench" && request.entity !== undefined && !validId(request.entity))
+      )
+        throw new Error("Invalid bench ID.");
       if (!this.active) return;
       reply = { result: await this.dispatch(request as ConnectionRequest, path) };
     } catch (error) {

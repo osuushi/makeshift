@@ -130,7 +130,7 @@ export function findInspectionTarget(document: SketchDocument, id: string): Insp
     "Unknown geometry ID. Run makeshift inspect or makeshift selection for current IDs.",
   );
 }
-export function inspectionOverview(document: SketchDocument, view: InspectionView) {
+export function inspectionOverview(document: SketchDocument, view?: InspectionView) {
   return {
     units: document.units,
     taggedGroups: (document.taggedGroups ?? []).map(tagSummary),
@@ -149,18 +149,18 @@ export function inspectionOverview(document: SketchDocument, view: InspectionVie
       kind: "plane",
       id: p.id,
       frame: frameSummary(p.frame),
-      visible: !view.hidden.includes(p.id),
+      ...(view ? { visible: !view.hidden.includes(p.id) } : {}),
     })),
     bodies: (document.bodies ?? []).map((body) => ({
       ...bodySummary(body),
-      visible: view.bodiesVisible && !view.hidden.includes(body.id),
+      ...(view ? { visible: view.bodiesVisible && !view.hidden.includes(body.id) } : {}),
     })),
     sketches: document.sketches.map((s) => ({
       kind: "sketch",
       id: s.id,
       plane: frameSummary(s.plane),
       profiles: profileSummary(s),
-      visible: !view.hidden.includes(s.id),
+      ...(view ? { visible: !view.hidden.includes(s.id) } : {}),
       curves: s.curves.map((c) => ({ id: c.id, kind: c.kind })),
       constraints: s.constraints.length,
       groups: s.groups.map((g) => ({ id: g.id, kind: g.kind })),

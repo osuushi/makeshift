@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from "electron";
-import type { InspectionView } from "./agent/inspection-protocol.js";
+import type { AgentBenchEdit, InspectionView } from "./agent/inspection-protocol.js";
 import type { AgentRequest } from "./agent/protocol.js";
 import type { BugReport } from "./bugs/protocol.js";
 import type { HostModelRequest } from "./host/model-request.js";
@@ -43,6 +43,7 @@ contextBridge.exposeInMainWorld("makeshiftInspection", {
       acquireScript?: boolean,
       selection?: string,
       settings?: string,
+      benchEdit?: AgentBenchEdit,
     ) => InspectionView | Promise<InspectionView>,
   ) => {
     const listener = async (
@@ -53,6 +54,7 @@ contextBridge.exposeInMainWorld("makeshiftInspection", {
         acquireScript?: boolean;
         selection?: string;
         settings?: string;
+        benchEdit?: AgentBenchEdit;
       },
     ) => {
       ipcRenderer.send("agent-inspection-reply", { id: request.id, pending: true });
@@ -64,6 +66,7 @@ contextBridge.exposeInMainWorld("makeshiftInspection", {
             request.acquireScript,
             request.selection,
             request.settings,
+            request.benchEdit,
           ),
         });
       } catch (error) {
