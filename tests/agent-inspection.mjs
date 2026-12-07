@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { chromium, webkit } from "playwright";
 import { createServer } from "vite";
 import { checkViewPrograms } from "./agent-view-programs.mjs";
+import { checkAgentVisibility } from "./agent-visibility.mjs";
 import { queryBrowserInspection } from "./inspection-browser-query.mjs";
 import { launchElectron } from "./native-documents.mjs";
 import { plate } from "./ui-body-fillet.mjs";
@@ -116,8 +117,17 @@ try {
   );
   assert.deepEqual((await inspect(page)).document, before.document);
   assert.deepEqual((await query("selection")).context.camera, selection.context.camera);
+  const offsetMode = page.getByRole("combobox", { name: "Offset mode", exact: true });
+  await offsetMode.waitFor();
   await (await relativeOffsetInput(page)).fill("1");
   const acceptedOffset = (await inspect(page)).preview;
+  if (app) {
+    await assert.rejects(
+      () => query("visibility", `hide ${overview.bodies[0].id}`),
+      /Finish or cancel the current operation/,
+    );
+    assert.deepEqual((await inspect(page)).preview, acceptedOffset);
+  }
   assert.deepEqual((await query("select", "--clear")).context.selection, []);
   assert.equal((await inspect(page)).interaction, null);
   assert.deepEqual((await inspect(page)).document, acceptedOffset);
@@ -125,6 +135,7 @@ try {
   assert.deepEqual((await inspect(page)).document, before.document);
   if (app) {
     await page.getByRole("button", { name: "Offset faces", exact: true }).click();
+    await offsetMode.waitFor();
     await (await relativeOffsetInput(page)).fill("1");
     const preview = (await inspect(page)).preview;
     await writeFile(join(workspace, "modal-acquisition.ts"), "void makeshift.selection;\n");
@@ -142,6 +153,7 @@ try {
   assert(Math.abs(body.targets[0].geometry.volume - 4000) < 1e-6);
   await clearSelection(page);
   assert.deepEqual((await query("selection")).targets, []);
+  if (app) await checkAgentVisibility(page, query, overview.sketches[0].id, overview.bodies[0].id);
 
   await page.getByRole("button", { name: "Select Sketch 1", exact: true }).click();
   const selectedSketch = await query("selection");

@@ -605,6 +605,13 @@ curve/group IDs from its active sketch. Invalid or incompatible targets reject t
 entire request. Workspace changes remain explicit; point, profile and plane targets
 are not yet writable through this CLI command.
 
+`makeshift visibility hide|show ID...` sets the visibility of the given sketch and
+body IDs from `makeshift inspect`. A batch can mix sketches and bodies. All IDs
+must resolve before the view changes. The command uses the Entities panel action,
+including clearing affected selection and exiting a hidden active sketch. Showing
+a body also restores the body layer if it was hidden globally. Visibility stays
+in the active view, outside geometry Undo and drawing saves.
+
 ## Direct actions and typed face queries
 
 Startup guidance front-loads common commands, a face filter/selection example and

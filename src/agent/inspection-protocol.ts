@@ -13,13 +13,22 @@ export type InspectionCommand =
   | "select"
   | "faces"
   | "context"
-  | "settings";
+  | "settings"
+  | "visibility";
 export interface InspectionRequest {
   command: InspectionCommand;
   entity?: string;
   bench?: string;
 }
 export type AgentBenchEdit = Extract<BenchEdit, { action: "create" | "switch" }>;
+
+export interface VisibilityCommand {
+  action: "hide" | "show";
+  ids: string[];
+}
+export interface VisibilityResult {
+  entities: { id: string; visible: boolean }[];
+}
 
 export type InspectionTarget =
   | { kind: "tagged-group"; taggedGroup: string }
@@ -48,6 +57,7 @@ export interface InspectionView {
   clipping: { kind: "visual"; plane: PlaneFrame; equations: number[][] } | null;
   preferences?: ApplicationPreferences;
   image?: { data: string; width: number; height: number };
+  visibility?: VisibilityResult;
 }
 declare global {
   interface Window {
@@ -59,6 +69,7 @@ declare global {
           selection?: string,
           settings?: string,
           benchEdit?: AgentBenchEdit,
+          visibility?: string,
         ) => InspectionView | Promise<InspectionView>,
       ): () => void;
     };

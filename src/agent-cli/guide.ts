@@ -43,6 +43,9 @@ camera coordinates are world coordinates. Measurement units accompany each value
 honor approximate and gapReason instead of treating sampled values as exact.
 If measurement is null, check measurementError; the target/count may be unsupported.
 
+makeshift visibility hide|show ID... accepts sketch and body IDs from makeshift inspect.
+It changes the active view outside geometry Undo and returns each ID's visibility.
+
 makeshift render returns an absolute PNG path plus camera, selection, visibility and
 clipping metadata. Open that PNG using your image-viewing tool to examine the view.
 It captures the current geometry viewport with selection highlights, excluding HTML
@@ -91,6 +94,7 @@ Usage: makeshift [help | docs | types | status | bench [BENCH_ID] | new-bench | 
   select [--add|--remove] --surface cylinder|plane|other  Select matching faces
   select --clear  Clear selection
   inspect [--bench BENCH_ID] [ID]  List geometry or describe one ID, optionally in another bench
+  visibility hide|show ID...  Set visibility of the given sketches and bodies
   render   Capture the current geometry viewport; return PNG path and view metadata
 
   view script.ts  Typecheck and run face queries/selection outside geometry Undo

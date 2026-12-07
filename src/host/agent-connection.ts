@@ -95,18 +95,22 @@ export class AgentConnection {
           "faces",
           "context",
           "settings",
+          "visibility",
           "script",
         ].includes(request.command)
       )
         throw new Error("Unknown Makeshift command; run makeshift help.");
       if (
         request.entity !== undefined &&
-        (!["bench", "inspect", "select", "settings", "preview"].includes(request.command) ||
+        (!["bench", "inspect", "select", "settings", "preview", "visibility"].includes(
+          request.command,
+        ) ||
           typeof request.entity !== "string" ||
           request.entity.length >
             (request.command === "select" ||
             request.command === "settings" ||
-            request.command === "preview"
+            request.command === "preview" ||
+            request.command === "visibility"
               ? 65536
               : 512))
       )

@@ -10,6 +10,7 @@ import { toolCatalog } from "../tools/catalog.js";
 import { frameSummary } from "./inspection-fields.js";
 import type { InspectionTarget, InspectionView } from "./inspection-protocol.js";
 import { changeAgentSelection } from "./selection-command.js";
+import { changeAgentVisibility } from "./visibility-command.js";
 
 /** Reads UI-owned selection/camera only; geometry is read from the host's owner. */
 export function inspectionView(editor: SketchEditor, render: boolean): InspectionView {
@@ -100,7 +101,11 @@ function captureViewport(editor: SketchEditor): NonNullable<InspectionView["imag
 export function installInspection(editor: SketchEditor): () => void {
   const bridge = window.makeshiftInspection;
   return (
-    bridge?.onRequest(async (render, acquireScript, selection, settings, benchEdit) => {
+    bridge?.onRequest(async (render, acquireScript, selection, settings, benchEdit, visibility) => {
+      if (visibility !== undefined) {
+        const result = changeAgentVisibility(editor, JSON.parse(visibility));
+        return { ...inspectionView(editor, false), visibility: result };
+      }
       if (benchEdit) {
         await editAgentBench(editor, benchEdit);
         return inspectionView(editor, false);

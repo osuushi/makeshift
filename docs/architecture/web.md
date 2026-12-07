@@ -14,6 +14,9 @@ discards the candidate. No provider credentials or Makeshift server are required
 `makeshift_run` calls operate on the opened bench.
 `create` adds and opens a blank bench using the editor's automatic naming. It
 returns the new ID as `activeBench`.
+`makeshift_visibility` takes an `action` of `hide` or `show` and a list of sketch or
+body `ids` from inspection. It changes the active view and returns the resulting
+visibility of those entities. Visibility is outside geometry Undo and drawing saves.
 `makeshift_workspace` lists, reads, writes, appends, copies, moves and removes files
 relative to the drawing's `workspace/`. Directories are implied by file paths.
 UTF-8 and base64 payloads support text and binary data. File edits participate in

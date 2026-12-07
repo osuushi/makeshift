@@ -6,6 +6,7 @@ import {
 } from "../agent/inspection-geometry.js";
 import type { AgentBenchEdit } from "../agent/inspection-protocol.js";
 import { inspectionView } from "../agent/inspection-view.js";
+import { changeAgentVisibility } from "../agent/visibility-command.js";
 import type { BrowserDocuments } from "../model/browser-documents.js";
 import type { WorkspaceCommand } from "../model/workspace-files.js";
 import { editAgentBench } from "../sketch/bench-actions.js";
@@ -131,9 +132,11 @@ export function installSiteTools(
       await context.registerTool(drawing, { signal: lifetime.signal });
       await context.registerTool(
         benchTool(editor, () => !!active || documents.blocked()),
-        {
-          signal: lifetime.signal,
-        },
+        { signal: lifetime.signal },
+      );
+      await context.registerTool(
+        visibilityTool(editor, () => !!active || documents.blocked()),
+        { signal: lifetime.signal },
       );
       await context.registerTool(workspaceTool(documents), { signal: lifetime.signal });
       status.textContent = "Makeshift’s tools are registered in this tab.";
@@ -183,6 +186,38 @@ function benchTool(editor: SketchEditor, blocked: () => boolean): SiteTool<Bench
           throw new Error("Use list or create, or provide a bench ID with inspect or open.");
         }
         return benchInventory(webOwner.drawing, webOwner.view.editingBench);
+      } catch (error) {
+        return { error: error instanceof Error ? error.message : String(error) };
+      }
+    },
+  };
+}
+
+function visibilityTool(editor: SketchEditor, busy: () => boolean): SiteTool<unknown> {
+  return {
+    name: "makeshift_visibility",
+    description:
+      "Hide or show sketches and bodies in this drawing's active view. Use IDs from makeshift_run inspect. This changes display only.",
+    inputSchema: {
+      type: "object",
+      additionalProperties: false,
+      required: ["action", "ids"],
+      properties: {
+        action: { type: "string", enum: ["hide", "show"] },
+        ids: {
+          type: "array",
+          minItems: 1,
+          items: { type: "string" },
+          description: "Sketch and body IDs to change together.",
+        },
+      },
+    },
+    annotations: { readOnlyHint: false, untrustedContentHint: true },
+    async execute(input, client) {
+      try {
+        client?.signal?.throwIfAborted();
+        if (busy()) throw new Error("Finish the current operation first.");
+        return changeAgentVisibility(editor, input);
       } catch (error) {
         return { error: error instanceof Error ? error.message : String(error) };
       }

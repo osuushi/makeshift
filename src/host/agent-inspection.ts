@@ -39,10 +39,13 @@ export async function inspectDrawing(
   if (command === "inspect" && bench !== undefined)
     return inspectBench(owner.drawing, bench, entity);
   if (command === "select" && entity === undefined) throw new Error("Missing selection arguments.");
+  if (command === "visibility" && entity === undefined)
+    throw new Error("Missing visibility arguments.");
   const view = await readInspectionView(window, {
     render: command === "render",
     selection: command === "select" ? entity : undefined,
     settings: command === "settings" ? entity : undefined,
+    visibility: command === "visibility" ? entity : undefined,
   });
   const document = owner.view.data;
   const check = () => {
@@ -50,6 +53,7 @@ export async function inspectDrawing(
       throw new Error("The drawing changed during inspection. Run the command again.");
   };
   check();
+  if (command === "visibility") return view.visibility;
   const { image, ...context } = view;
   if (command === "settings") return view.preferences;
   if (command === "faces") return { units: "mm", faces: queryFaces(document, view) };

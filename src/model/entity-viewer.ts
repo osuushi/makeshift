@@ -13,6 +13,7 @@ import { EntityChildren } from "./entity-children.js";
 import { entityRows } from "./entity-presentation.js";
 import { renameEntity } from "./entity-rename.js";
 import { EntityReorder } from "./entity-reorder.js";
+import { setEntityVisibility } from "./entity-visibility-action.js";
 import { smartObjectRows } from "./smart-object-rows.js";
 import { visibilityIcon } from "./visibility-icon.js";
 
@@ -125,7 +126,7 @@ export class EntityViewer {
     };
     return select;
   }
-  private toggleVisibility(id: string, target: ModelingTarget): void {
+  private toggleVisibility(id: string): void {
     void toolCatalog(this.editor).activate({
       reason: () => null,
       run: () => {
@@ -135,21 +136,7 @@ export class EntityViewer {
           !this.editor.store.data.smartObjects?.some((object) => object.id === id)
         )
           return;
-        const visible = this.editor.visibility.visible(id);
-        if (visible) this.editor.visibility.hide(id);
-        else {
-          this.editor.visibility.show(id);
-          if (target.kind === "body") this.editor.bodiesVisible = true;
-        }
-        if (visible && this.editor.world.workspace?.sketchId === id) this.editor.world.exit();
-        this.editor.modeling.targets = this.editor.modeling.targets.filter(
-          (t) =>
-            !(t.kind === "smart-object" && t.instance === id) &&
-            t.sketch !== id &&
-            !((t.kind === "body" || t.kind === "face" || t.kind === "edge") && t.body === id),
-        );
-        this.editor.modeling.hover = null;
-        this.editor.refresh();
+        setEntityVisibility(this.editor, new Set([id]), !this.editor.visibility.visible(id));
       },
     });
   }
@@ -165,7 +152,7 @@ export class EntityViewer {
     roleButton.onclick = () => this.sourcePicker?.flipRole?.(target);
     new EntityReorder(this.editor, row, select, id, target.kind, () => !!this.sourcePicker);
 
-    eye.onclick = () => this.toggleVisibility(id, target);
+    eye.onclick = () => this.toggleVisibility(id);
     const merge = target.kind === "sketch" ? document.createElement("button") : undefined;
     if (merge) {
       merge.className = "entity-merge";

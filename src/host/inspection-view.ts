@@ -11,6 +11,7 @@ export function readInspectionView(
     selection?: string;
     settings?: string;
     benchEdit?: AgentBenchEdit;
+    visibility?: string;
   },
 ): Promise<InspectionView> {
   return new Promise((resolve, reject) => {

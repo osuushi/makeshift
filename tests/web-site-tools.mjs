@@ -55,6 +55,9 @@ export async function webSiteTools(browser, url) {
     assert.ok(Math.abs(run.result - Math.PI * 90) < 0.001);
     assert.equal((await inspect(page)).document.bodies.length, 1);
     const newBench = await checkWebBenches(page, cad, call);
+    await checkVisibility(page, cad, (action, ids) =>
+      call("makeshift_visibility", { action, ids }),
+    );
     await chooseTool(page, "undo", "undo");
     assert.equal((await inspect(page)).document.sketches.length, 0);
     assert.equal(await fs("cat", { path }), source);
@@ -120,6 +123,23 @@ async function checkWebBenches(page, cad, call) {
   await page.getByRole("tab", { name: "Bench 1", selected: true }).waitFor();
   assert.equal((await cad("inspect")).bodies[0].id, body.id);
   return second;
+}
+
+async function checkVisibility(page, cad, visibility) {
+  const { sketches, bodies } = await cad("inspect");
+  const ids = [sketches[0].id, bodies[0].id];
+  const expected = (visible) => ({ entities: ids.map((id) => ({ id, visible })) });
+  assert.deepEqual(await visibility("show", ids), expected(true));
+  assert.match((await visibility("hide", [...ids, "missing-id"])).error, /Unknown sketch or body/);
+  await page.getByRole("button", { name: "Hide Sketch 1", exact: true }).waitFor();
+  await page.getByRole("button", { name: "Hide Body 1", exact: true }).waitFor();
+  assert.deepEqual(await visibility("hide", ids), expected(false));
+  const hidden = await cad("inspect");
+  assert.equal(hidden.sketches[0].visible, false);
+  assert.equal(hidden.bodies[0].visible, false);
+  await page.getByRole("button", { name: "Show Sketch 1", exact: true }).waitFor();
+  await page.getByRole("button", { name: "Show Body 1", exact: true }).waitFor();
+  assert.deepEqual(await visibility("show", ids), expected(true));
 }
 
 async function reopenWorkspace(page, fs, path, source) {

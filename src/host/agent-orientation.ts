@@ -49,6 +49,7 @@ export async function prepareOrientation(
         "select",
         "bench",
         "new-bench",
+        "visibility",
         "inspect",
         "render",
         "run",

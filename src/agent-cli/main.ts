@@ -9,6 +9,7 @@ try {
   const scoped = args[0] === "inspect" && args[1] === "--bench";
   if (
     args[0] !== "select" &&
+    args[0] !== "visibility" &&
     !scoped &&
     args.length >
       (["bench", "inspect", "run", "view", "settings", "preview"].includes(args[0]) ? 2 : 1)
@@ -37,6 +38,15 @@ try {
     case "select":
       console.log(JSON.stringify(await request("select", JSON.stringify(args.slice(1))), null, 2));
       break;
+    case "visibility": {
+      const [, action, ...ids] = args;
+      if ((action !== "hide" && action !== "show") || !ids.length)
+        throw new Error("Usage: makeshift visibility hide|show ID...");
+      console.log(
+        JSON.stringify(await request("visibility", JSON.stringify({ action, ids })), null, 2),
+      );
+      break;
+    }
     case "preview":
       console.log(JSON.stringify(await runPreview(args[1]), null, 2));
       break;
