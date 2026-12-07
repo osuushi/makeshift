@@ -130,6 +130,18 @@ test("face styling and source-chain highlighting preserve resources and dispose 
       original.faces.map((face) => face.geometry),
     );
     const edges = new Set([body.edges[0].id]);
+    const drawables = [...drawing.group.children];
+    drawing.styleCutReferences(edges);
+    const outline = drawables.find((object) => object.userData.planeCutReferenceEdge);
+    assert.ok(outline instanceof THREE.Line);
+    assert.deepEqual(
+      drawing.group.children,
+      drawables,
+      "Cutter outlines reuse existing edge geometry",
+    );
+    assert.ok(outline.material.depthTest, "Cutter outlines retain the body's depth behavior");
+    drawing.styleCutReferences();
+    assert.deepEqual(inspectBodyRendering(scene).planeCutReferenceEdges, []);
     drawing.highlight(body, edges);
     const highlight = drawing.group.children.find(
       (object) => object.renderOrder === 20,

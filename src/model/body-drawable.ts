@@ -69,7 +69,7 @@ function disposeDrawable(object: THREE.Object3D): void {
 export class BodyDrawable {
   readonly group = new THREE.Group();
   private faces: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>[] = [];
-  private edges: THREE.Line[] = [];
+  private edges: THREE.Line<THREE.BufferGeometry, THREE.LineBasicMaterial>[] = [];
   private highlights = new Map<string, { edge: Edge; line: Line2 }>();
   constructor(
     private body: BodyGeometry,
@@ -176,6 +176,16 @@ export class BodyDrawable {
       line.visible = kept.edges.has(edges[i].id);
     });
     for (const [id, item] of this.highlights) item.line.visible = !frame || kept.edges.has(id);
+  }
+  styleCutReferences(references?: ReadonlySet<string>): void {
+    const edges = featureEdges(this.body);
+    this.edges.forEach((line, i) => {
+      const id = edges[i].id;
+      const reference = references?.has(id) ? id : undefined;
+      if (line.userData.planeCutReferenceEdge === reference) return;
+      line.userData.planeCutReferenceEdge = reference;
+      line.material.color.set(reference ? "#287cbd" : "#344657");
+    });
   }
   highlight(source: BodyGeometry, selected: ReadonlySet<string>, hover?: string): void {
     const edges = featureEdges(source).filter((edge) => selected.has(edge.id) || hover === edge.id);

@@ -2,12 +2,13 @@ import type { InteractionLease } from "../sketch/active-interaction.js";
 import type { SketchEditor } from "../sketch/editor.js";
 import { onModelKeydown } from "../sketch/model-keys.js";
 import { idleReason, toolCatalog } from "../tools/catalog.js";
+import { hasCutFace } from "./cut-face-reference.js";
 import type { EntityViewer } from "./entity-viewer.js";
 import type { PlaneCut } from "./plane-cut.js";
 import { planeCrossesBounds } from "./plane-cut-bounds.js";
 import { planeCutEdges } from "./plane-cut-edges.js";
 import { PlaneCutFeedback } from "./plane-cut-feedback.js";
-import { PlaneCandidateView, planeCandidates, planeKey } from "./plane-reference-candidates.js";
+import { planeCandidates, planeKey } from "./plane-reference-candidates.js";
 import type { PlaneReferencePicker } from "./plane-reference-picker.js";
 import { selectionContext } from "./selection-context.js";
 
@@ -21,7 +22,6 @@ export class PlaneCutControls {
   private pending: PlaneCut | null = null;
   private running: Promise<void> | null = null;
   private available = new Set<string>();
-  private view: PlaneCandidateView;
   private feedback: PlaneCutFeedback;
   constructor(
     private editor: SketchEditor,
@@ -51,7 +51,6 @@ export class PlaneCutControls {
         }),
       );
     }
-    this.view = new PlaneCandidateView(editor, overlay);
     this.feedback = new PlaneCutFeedback(
       editor,
       overlay,
@@ -143,42 +142,30 @@ export class PlaneCutControls {
       undefined,
       {
         accepts: (surface) =>
-          this.editor.store.data.bodies?.some(
-            (body) =>
-              body.id === surface.body && body.faces.some((face) => face.id === surface.face),
-          ) ?? false,
+          hasCutFace(
+            e.store.data.bodies?.find((body) => body.id === surface.body),
+            surface.face,
+          ),
         choose: (surface) => this.queue({ surface }),
       },
     );
     e.message = "";
+    this.findReferences(targets);
     this.feedback.begin(this.source);
-    this.findReferences();
     e.refresh();
   }
-  private findReferences(): void {
-    const source = this.source,
-      lease = this.lease;
-    if (!source || !lease) return;
-    const targets = new Set(source.targets.map((target) => target.body));
+  private findReferences(selection: PlaneCut["targets"]): void {
+    const targets = new Set(selection.map((target) => target.body));
     const bounds = (this.editor.store.data.bodies ?? [])
       .filter((body) => targets.has(body.id))
       .map((body) => body.bounds);
-    const candidates = planeCandidates(this.editor);
-    for (const candidate of candidates) {
-      const frame = candidate.frame;
-      if (!frame) continue;
-      const key = planeKey(frame);
-      if (bounds.some((box) => planeCrossesBounds(frame, box))) this.available.add(key);
-    }
-    this.view.show(
-      candidates.filter((c) => c.surface || (c.frame && this.available.has(planeKey(c.frame)))),
-    );
-    const curved = candidates.some((candidate) => candidate.surface);
+    const { frames, hasCurvedFaces } = planeCandidates(this.editor);
+    for (const frame of frames)
+      if (bounds.some((box) => planeCrossesBounds(frame, box))) this.available.add(planeKey(frame));
     this.editor.notice =
-      this.available.size || curved
+      this.available.size || hasCurvedFaces
         ? "Pick a plane grid or an outlined face · Escape cancels"
         : "No visible reference crosses the selection bounds · Escape cancels";
-    this.editor.refresh();
   }
   private queue(reference: Pick<PlaneCut, "frame" | "surface">): void {
     if (this.lease?.phase !== "editing" || !this.source || this.running) return;
@@ -253,7 +240,6 @@ export class PlaneCutControls {
     this.source = null;
     this.pending = null;
     this.picker.stop();
-    this.view.show([]);
     this.feedback.clear();
     this.editor.notice = notice;
     lease?.release();
@@ -261,7 +247,6 @@ export class PlaneCutControls {
   }
   dispose(): void {
     this.abort.abort();
-    this.view.dispose();
     this.feedback.dispose();
     for (const dispose of this.disposers) dispose();
   }
