@@ -13,7 +13,7 @@ export interface Face {
   readonly plane: PlaneFrame | null;
   /** Nearest directly reachable parallel planar or concentric wall in this body. */
   readonly thickness?: { face: string; distance: number; slope: 1 | -1 } | null;
-  /** Tangent face closure required for a normal offset (distinct from blend resizing). */
+  /** Ordinary tangent face closure for a normal offset. */
   readonly offsetFaces?: readonly string[];
   readonly offsetHandle?: { center: Vector; normal: Vector } | null;
   /** Recognized current-geometry blend and its required tangent patches. */
@@ -21,6 +21,8 @@ export interface Face {
     radius: number;
     outward: 1 | -1;
     faces: readonly string[];
+    /** Planar supports of a cylindrical corner fillet, when recognized. */
+    cornerSupports?: readonly [string, string];
   } | null;
   readonly chamfer?: {
     distance: number;

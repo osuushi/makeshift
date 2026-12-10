@@ -276,6 +276,15 @@ The complete connected finish must reach that endpoint together. This can remove
 multiple faces and their boundary edges while recovering the supporting intersection.
 Removal retains body identity, selects affected bodies, and supports Cancel and Undo.
 Unrecognized chamfers retain ordinary face Offset. Parallel non-concentric cylinders do not qualify.
+
+When a body's selected faces are all planar and two meet across a recognized
+cylindrical corner fillet, Offset moves the selected planes and rebuilds the
+adjacent corner fillets at their original radii. Only the selected planes drive
+the offset. This path supports straight fillets with matching circular ends
+and preserves the continuing face identities. Offsets that cannot keep the
+fillets and continuing supports use the ordinary invalid preview and limit
+feedback. The preview remains temporary and acceptance is one Undo step.
+
 The kernel sorts matching supports by normal separation, then checks exact trimmed
 ray intersections from 11×11 parameter grids on both faces, excluding intervening faces.
 Sampling the reference as well as the selected face recovers small recessed patches

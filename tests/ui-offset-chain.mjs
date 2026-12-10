@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { orient, outwardDrag, project } from "./ui-blend-edit.mjs";
 import { roundedPlate } from "./ui-edge-chain.mjs";
-import { inspect } from "./ui-helpers.mjs";
+import { close, inspect, modalCompleted } from "./ui-helpers.mjs";
 import { relativeOffsetInput } from "./ui-offset-input.mjs";
+import { previewActionReady } from "./ui-preview-readiness.mjs";
 import { chooseTool } from "./ui-tools.mjs";
 
 export async function offsetChainRoute(page, name) {
@@ -84,10 +85,45 @@ export async function offsetChainRoute(page, name) {
     await chooseTool(page, "undo", "undo");
     assert.deepEqual((await inspect(page)).document, original);
     if (chamfer) await healChamferStrip(page, handle, input, point, hard, original);
+    else await offsetBothCornerWalls(page, original);
   }
-  console.log(
-    `${name}: wall and chamfer tangent face chains, entry/drag/highlight/cancel/Undo passed`,
+  console.log(`${name}: tangent face chains, corner-preserving offset, drag/cancel/Undo passed`);
+}
+
+async function offsetBothCornerWalls(page, original) {
+  await page.keyboard.press("Escape");
+  await orient(page, [1, 1, 0.2]);
+  for (const [index, position] of [
+    [0, 10, 5],
+    [10, 0, 5],
+  ].entries()) {
+    const point = await project(page, position);
+    if (index) await page.keyboard.down("Shift");
+    await page.mouse.click(point.x, point.y);
+    if (index) await page.keyboard.up("Shift");
+  }
+  const selected = (await inspect(page)).modelingSelection;
+  assert.equal(selected.length, 2);
+  await page.getByRole("button", { name: "Offset faces", exact: true }).click();
+  assert.deepEqual((await inspect(page)).modelingSelection, selected);
+  await (await relativeOffsetInput(page)).fill("2");
+  await previewActionReady(page, "Accept face offset");
+  const state = await inspect(page);
+  assert.deepEqual(
+    new Set(state.modelingSelection.map((target) => target.face)),
+    new Set(selected.map((target) => target.face)),
   );
+  close(state.preview.bodies[0].volume - original.bodies[0].volume, (22 ** 2 - 20 ** 2) * 10);
+  const corner = original.bodies[0].faces.find((face) => face.blend?.cornerSupports);
+  assert.ok(corner);
+  close(
+    state.preview.bodies[0].faces.find((face) => face.id === corner.id)?.blend?.radius ?? 0,
+    corner.blend.radius,
+  );
+  await page.keyboard.press("Enter");
+  await modalCompleted(page);
+  await chooseTool(page, "undo", "undo");
+  assert.deepEqual((await inspect(page)).document, original);
 }
 
 async function healChamferStrip(page, handle, input, point, hard, original) {

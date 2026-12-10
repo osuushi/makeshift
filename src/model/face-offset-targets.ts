@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import type { SketchEditor } from "../sketch/editor.js";
 import type { Vector } from "../sketch/planes.js";
-import type { BodyFaceOffset, Face } from "./body.js";
+import type { Body, BodyFaceOffset, Face } from "./body.js";
 import { edgeSectionWidth } from "./edge-finish-direction.js";
 
 export function offsetTargets(
@@ -91,16 +91,26 @@ export function expandFaceTargets(
   blend: boolean,
 ): BodyFaceOffset["faces"] {
   const result = [...targets];
+  const bodies = editor.store.data.bodies ?? [];
+  const preserveCorners = new Set(
+    blend ? [] : bodies.filter((body) => hasSelectedCorner(body, targets)).map((body) => body.id),
+  );
   for (const target of targets) {
-    const face = editor.store.data.bodies
-      ?.find((b) => b.id === target.body)
-      ?.faces.find((f) => f.id === target.face);
+    if (preserveCorners.has(target.body)) continue;
+    const face = bodies.find((b) => b.id === target.body)?.faces.find((f) => f.id === target.face);
     for (const id of (blend ? (face?.blend?.faces ?? face?.chamfer?.faces) : face?.offsetFaces) ??
       [])
       if (!result.some((t) => t.body === target.body && t.face === id))
         result.push({ body: target.body, face: id });
   }
   return result;
+}
+
+function hasSelectedCorner(body: Body, targets: BodyFaceOffset["faces"]): boolean {
+  const selected = new Set(targets.filter((target) => target.body === body.id).map((t) => t.face));
+  if (selected.size < 2 || body.faces.some((face) => selected.has(face.id) && !face.plane))
+    return false;
+  return body.faces.some((face) => face.blend?.cornerSupports?.every((id) => selected.has(id)));
 }
 
 export type FaceFinish = NonNullable<Face["blend"]> & { chamfer?: boolean; distanceScale?: number };
