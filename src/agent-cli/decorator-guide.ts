@@ -3,6 +3,8 @@ export const decoratorModelingGuidance =
   "Create the support geometry and use makeshift.decorators(), makeshift.inspectDecorator(), " +
   "and makeshift.editDecorator() to find, check, and apply a suitable decorator. " +
   "Model threaded shanks and bores as straight cylinders with square ends. " +
+  "For mating threads, use the same modeled diameter and the same Cut into setting on both " +
+  'faces (cut: "rod" on both or cut: "hole" on both). ' +
   "Use the thread decorator's startTaper and endTaper for lead-in and runout. " +
   "A modeled chamfer or taper can shorten the supporting cylinder and interrupt the thread. " +
   "Model the feature directly when a concrete requirement calls for it, such as exact faces " +

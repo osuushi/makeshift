@@ -116,7 +116,17 @@ against the instance or definition defaults. A non-null reason means incompatibl
 this query does not apply geometry or abort the script by itself.
 editDecorator accepts apply, settings, continue, reassign, remove (selected faces),
 and discard (whole instance). It uses the same validated edits as the UI. Threads
-use definition "freac.threads", version 1; diameter comes from the modeled cylinder.
+use definition "freac.threads", version 1. The cylinder determines the reference
+diameter and whether the thread is exterior or interior.
+
+For a mating pair, model the shank and bore at the same reference diameter and
+match cut, pitch, profile, hand and tipTruncation on both. The cut setting chooses
+the diameter convention for the pair. With cut: "rod", the reference is the rod's major
+diameter. With cut: "hole", it is the rod's minor diameter. For example, model a
+10 mm shank and a 10 mm bore and apply settings: { preset: "fdm-fine", cut: "rod" }
+to both cylindrical faces. Set fit allowance with clearance, an outward radial
+offset in mm applied only to the bore's generated thread profile.
+
 Thread settings include preset, pitch, hand, cut, clearance, start/end and
 startTaper/endTaper. The taper settings are axial lengths. Built-in presets use
 one pitch per end on exterior cylinders (1.5 mm for FDM coarse) and zero on bores.
