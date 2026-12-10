@@ -4,6 +4,7 @@
 #include "conical-cap-offset.h"
 #include "blends.h"
 #include "offset-contacts.h"
+#include "offset-corner-fillets.h"
 #include "offset-collapse.h"
 #include "offset-geometry.h"
 #include "offset-result.h"
@@ -102,14 +103,15 @@ std::vector<Result> offsetFaces(const Tree& input, const std::vector<Operand>& b
         KernelTiming timing("face-offset-body");
         const auto found = selected.find(body.id);
         if (found == selected.end()) continue;
-        if (auto collapsed = collapseOffsetFinish(body, found->second, distance)) {
-            participants.push_back(body.id);
-            results.push_back(std::move(*collapsed));
+        participants.push_back(body.id);
+        auto finished = collapseOffsetFinish(body, found->second, distance);
+        if (!finished) finished = offsetWithCornerFillets(body, found->second, distance);
+        if (finished) {
+            results.push_back(std::move(*finished));
             continue;
         }
         found->second = tangentFaceChain(body.shape, found->second);
         for (const auto& face : found->second) checkOffsetFace(face, distance);
-        participants.push_back(body.id);
         if (std::abs(distance) < 1e-8) { solids(results, body.shape, body.entities, {body.id}); continue; }
         const auto originalBody = body;
         const auto requestedFaces = found->second;
