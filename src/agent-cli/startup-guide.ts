@@ -1,3 +1,5 @@
+import { decoratorModelingGuidance } from "./decorator-guide.js";
+
 /** Front-loaded operations, shared by fresh workspaces and resumed launch instructions. */
 export const startupGuide = `# Working in Makeshift
 
@@ -59,6 +61,8 @@ consult the relevant primitive’s domain when needed. These methods use makeshi
 makeshift.moveFaces transforms selected solid faces and reconnects adjacent boundaries,
 using the manual Move path. makeshift.transformBodies moves complete bodies. Choose the
 operation whose target and effect match the requested edit.
+
+${decoratorModelingGuidance}
 
 Modeling calls are sequential and share one transaction: failure/cancellation discards
 geometry changes. Use current/returned IDs and profile keys; do not construct them.
