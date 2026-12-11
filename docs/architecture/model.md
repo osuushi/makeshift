@@ -51,6 +51,17 @@ workspace and visibility for the open session. Selection clears on switch.
 Each bench retains its own geometry and selection Undo/Redo history. Creating
 and naming tabs are drawing organization actions outside that history.
 
+The circled X at the right of a tab deletes that bench immediately. Deleting
+the active bench opens its right neighbor, falling back to the left at the end.
+Deleting a background tab keeps the current bench active. The only remaining
+bench has no delete button. Remove linked instances or make them independent
+before deleting their source bench.
+
+Deletion is one drawing-wide Undo step available across tabs.
+Undo puts the original bench, geometry and edit history back in tab order
+and returns to a deleted active tab from its neighbor. Redo removes it again.
+Saved drawings include only the remaining benches.
+
 The clipboard transfers supported sketch geometry and solids as editable copies
 with fresh IDs. Pasting is one step in the destination bench's history.
 
