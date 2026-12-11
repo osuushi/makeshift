@@ -54,10 +54,15 @@ export class DocumentCommands {
     session.accept(cleanup, reopenPreview(this.view(), profile));
   }
 
-  private editBench(edit: BenchEdit): void {
+  private editBench(edit: BenchEdit, operation: HistoryOperation): void {
     const benches = this.session.benches;
     const previous = benches.editing;
-    benches.edit(edit);
+    benches.edit(edit, operation);
+    this.changedBench(previous);
+  }
+  private navigate(direction: "reopen" | "undo" | "redo"): void {
+    const previous = this.session.benches.editing;
+    this.session.navigate(direction);
     this.changedBench(previous);
   }
   async editSmartObject(
@@ -96,7 +101,7 @@ export class DocumentCommands {
   async run(request: ModelRequest, operation: HistoryOperation): Promise<void> {
     switch (request.kind) {
       case "bench":
-        this.editBench(request.edit);
+        this.editBench(request.edit, operation);
         break;
       case "check-plane-cut":
         this.planeCutAvailable = await planeCutAvailable(
@@ -152,7 +157,7 @@ export class DocumentCommands {
       case "reopen":
       case "undo":
       case "redo":
-        this.session.navigate(request.kind);
+        this.navigate(request.kind);
         break;
       case "navigation-history":
         this.session.store.navigateView(request.direction);

@@ -6,11 +6,17 @@ import type { SketchEditor } from "./editor.js";
 import { sketchIcon } from "./sketch-icons.js";
 import "./bench-tabs.css";
 
+interface TabControls {
+  group: HTMLDivElement;
+  button: HTMLButtonElement;
+  remove: HTMLButtonElement;
+}
+
 export class BenchTabs {
   private strip = document.createElement("div");
   private tabs = document.createElement("div");
   private add = document.createElement("button");
-  private buttons = new Map<string, HTMLButtonElement>();
+  private controls = new Map<string, TabControls>();
   private tools: (() => void)[];
 
   constructor(
@@ -62,9 +68,9 @@ export class BenchTabs {
   private unavailable = () => benchEditReason(this.editor);
 
   private focus(id = this.editor.store.activeBench): void {
-    const button = this.buttons.get(id);
-    button?.focus({ preventScroll: true });
-    button?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    const tab = this.controls.get(id);
+    tab?.button.focus({ preventScroll: true });
+    tab?.group.scrollIntoView({ block: "nearest", inline: "nearest" });
   }
 
   private apply(edit: BenchEdit): void {
@@ -83,7 +89,7 @@ export class BenchTabs {
 
   private rename(id: string): void {
     if (this.unavailable() || this.tabs.querySelector("input")) return;
-    const button = this.buttons.get(id);
+    const button = this.controls.get(id)?.button;
     if (!button) return;
     const input = document.createElement("input");
     input.className = "bench-name";
@@ -121,45 +127,68 @@ export class BenchTabs {
     input.select();
   }
 
+  private makeTab(id: string): TabControls {
+    const group = document.createElement("div");
+    group.className = "bench-tab";
+    group.setAttribute("role", "presentation");
+    const button = document.createElement("button");
+    button.type = "button";
+    button.setAttribute("role", "tab");
+    button.setAttribute("aria-controls", "world");
+    button.onclick = () => {
+      if (id !== this.editor.store.activeBench || this.editor.store.benchFocus.inline.length)
+        this.apply({ action: "switch", id });
+    };
+    button.ondblclick = () => this.rename(id);
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "bench-delete";
+    remove.append(sketchIcon("circle-x"));
+    remove.onclick = () => this.apply({ action: "delete", id });
+    group.append(button, remove);
+    const tab = { group, button, remove };
+    this.controls.set(id, tab);
+    return tab;
+  }
+
   private update = (): void => {
     const current = this.editor.store.activeBench;
     const visible = this.editor.store.benchTabs;
     const reason = toolCatalog(this.editor).switching ? "Switching tools…" : this.unavailable();
     const ids = new Set(visible.map(({ id }) => id));
-    for (const [id, button] of this.buttons) {
+    let refocus = false;
+    for (const [id, { group }] of this.controls) {
       if (ids.has(id)) continue;
-      if (button.nextElementSibling instanceof HTMLInputElement) button.nextElementSibling.remove();
-      button.remove();
-      this.buttons.delete(id);
+      if (group.contains(document.activeElement)) refocus = true;
+      group.remove();
+      this.controls.delete(id);
     }
-    for (const { id, name } of visible) {
-      let button = this.buttons.get(id);
-      if (!button) {
-        button = document.createElement("button");
-        button.type = "button";
-        button.setAttribute("role", "tab");
-        button.setAttribute("aria-controls", "world");
-        button.onclick = () => {
-          if (id !== this.editor.store.activeBench || this.editor.store.benchFocus.inline.length)
-            this.apply({ action: "switch", id });
-        };
-        button.ondblclick = () => this.rename(id);
-        this.buttons.set(id, button);
-        this.tabs.append(button);
-      }
+    for (const [index, { id, name }] of visible.entries()) {
+      const { group, button, remove } = this.controls.get(id) ?? this.makeTab(id);
+      const position = this.tabs.children.item(index);
+      if (position !== group) this.tabs.insertBefore(group, position);
       if (button.textContent !== name) button.textContent = name;
       button.title = reason ?? `${name} · Double-click or press F2 to rename`;
+      if (id === current && button.getAttribute("aria-selected") !== "true") {
+        if (this.tabs.contains(document.activeElement)) refocus = true;
+        group.scrollIntoView({ block: "nearest", inline: "nearest" });
+      }
       button.setAttribute("aria-selected", String(id === current));
       button.tabIndex = id === current ? 0 : -1;
       button.setAttribute("aria-disabled", String(reason !== null));
+      remove.hidden = visible.length === 1;
+      remove.setAttribute("aria-label", `Delete bench “${name}”`);
+      remove.title = reason ?? `Delete bench “${name}”`;
+      remove.setAttribute("aria-disabled", String(reason !== null));
     }
+    if (refocus) this.focus();
     this.add.setAttribute("aria-disabled", String(reason !== null));
     this.add.title = reason ?? "New bench";
   };
 
   private keydown = (event: KeyboardEvent): void => {
     const visible = this.editor.store.benchTabs;
-    const current = visible.findIndex(({ id }) => this.buttons.get(id) === event.target);
+    const current = visible.findIndex(({ id }) => this.controls.get(id)?.button === event.target);
     if (current < 0) return;
     let index: number;
     switch (event.key) {
