@@ -4,6 +4,7 @@ import type { Seals } from "../security/signatures.js";
 import { type FileArchive, readFileArchive } from "./document-archive.js";
 import {
   archiveLimits,
+  checkEncodedArchiveSize,
   type PortableFiles,
   portablePath,
   validatePortable,
@@ -54,12 +55,7 @@ export function writePortableArchive(
 }
 
 export function readPortableArchive(data: Uint8Array): PortableArchive {
-  // Both ZIP headers contain the UTF-8 path (at most 3 bytes per UTF-16 code unit).
-  if (
-    data.length >
-    archiveLimits.bytes + archiveLimits.files * (98 + 6 * archiveLimits.path) + 1024
-  )
-    throw new Error("Document is too large.");
+  checkEncodedArchiveSize(data.byteLength);
   if (data[0] !== 0x50 || data[1] !== 0x4b) {
     if (data.length > archiveLimits.bytes)
       throw new Error("Document exceeds the 2 GiB archive limit.");

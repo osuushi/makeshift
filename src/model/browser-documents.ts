@@ -14,10 +14,8 @@ import { chooseDrawing, drawingName } from "./browser-library-dialog.js";
 import { restoreCamera } from "./camera-state.js";
 import { archivedDrawing, drawingArchive } from "./document-archive.js";
 import { type DrawingContents, sameDrawingContents, VisitedBenches } from "./drawing-contents.js";
-import type { PortableFiles } from "./portable-files.js";
+import { checkEncodedArchiveSize, type PortableFiles } from "./portable-files.js";
 import { sameWorkspaceFiles, type WorkspaceCommand, workspaceCommand } from "./workspace-files.js";
-
-const maxDrawingBytes = 72 * 1024 * 1024;
 
 /** Browser file identity and portable bytes remain outside geometry and Undo. */
 export class BrowserDocuments {
@@ -44,11 +42,6 @@ export class BrowserDocuments {
       }
     }
     const { files, result } = workspaceCommand(this.files, command);
-    if (
-      files !== this.files &&
-      Object.values(files).reduce((sum, file) => sum + file.length, 0) > maxDrawingBytes
-    )
-      throw new Error("Workspace exceeds the browser drawing size limit (72 MiB).");
     this.files = files;
     return result;
   }
@@ -140,8 +133,6 @@ export class BrowserDocuments {
       );
       editor.store.busy = true;
       if (!(data instanceof Uint8Array)) throw new Error("Invalid archive result.");
-      if (data.length > maxDrawingBytes)
-        throw new Error("Document exceeds the browser drawing size limit (72 MiB).");
       if (download) {
         if (destination) await writeBrowserFile(destination, data);
         else downloadArchive(data, name);
@@ -207,7 +198,7 @@ export class BrowserDocuments {
     editor.message = "Opening document…";
     editor.refresh();
     try {
-      if (file.size > maxDrawingBytes) throw new Error("Document is too large.");
+      checkEncodedArchiveSize(file.size);
       const archive = await this.codec.run(
         { kind: "read", bytes: new Uint8Array(await file.arrayBuffer()) },
         editor,
