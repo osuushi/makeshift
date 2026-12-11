@@ -6,6 +6,8 @@ import test from "node:test";
 import { strToU8, zipSync } from "three/addons/libs/fflate.module.js";
 import { AgentWorkspace } from "../src/host/agent-workspace.js";
 import { codexResumeArgs } from "../src/host/codex-workspace.js";
+import { readDrawingFile } from "../src/host/read-drawing-file.js";
+import { safeWrite } from "../src/host/safe-write.js";
 import { workspaceSnapshot } from "../src/host/workspace-files.js";
 import { recoverWorkspaceFiles } from "../src/host/workspace-recovery.js";
 import { documentArchive } from "../src/model/document-archive.js";
@@ -177,13 +179,21 @@ test("workspace dirty state, extraction and conversation-only changes exclude ma
   }
 });
 
-test("archives round-trip beyond the former byte and file-count limits", () => {
+test("desktop Open accepts saved archives beyond 72 MiB and 4096 workspace files", async () => {
   const files: Record<string, Uint8Array> = {};
   for (let i = 0; i < 4100; i++) files[`workspace/file-${i}`] = new Uint8Array();
-  files["workspace/large.bin"] = new Uint8Array(65 * 1024 * 1024).fill(42);
-  const archive = readPortableArchive(writePortableArchive(model, files));
-  assert.deepEqual(archive.files, files);
-  assert.deepEqual(archive.document, document);
+  files["workspace/large.bin"] = new Uint8Array(73 * 1024 * 1024).fill(42);
+  // The codec alone accepted these files even when desktop Open refused them before reading.
+  const root = await mkdtemp(join(tmpdir(), "makeshift-large-drawing-"));
+  try {
+    const path = join(root, "large.makeshift");
+    await safeWrite(path, writePortableArchive(model, files));
+    const archive = await readDrawingFile(path);
+    assert.deepEqual(archive.files, files);
+    assert.deepEqual(archive.document, document);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
 });
 
 test("local Python environments and links do not block saving or leave the workspace dirty", async () => {

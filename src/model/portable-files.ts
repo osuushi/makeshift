@@ -3,6 +3,13 @@ export type PortableFiles = Record<string, Uint8Array>;
 // Keep total encoded bytes and entry counts within classic ZIP limits (no ZIP64 writer).
 export const archiveLimits = { bytes: 2 * 1024 * 1024 * 1024, files: 60_000, path: 512 };
 
+/** Preflight before reading the file. The decoder also checks actual and expanded bytes. */
+export function checkEncodedArchiveSize(bytes: number): void {
+  // Both ZIP headers contain the UTF-8 path (at most 3 bytes per UTF-16 code unit).
+  if (bytes > archiveLimits.bytes + archiveLimits.files * (98 + 6 * archiveLimits.path) + 1024)
+    throw new Error("Document exceeds the 2 GiB archive limit plus ZIP headers.");
+}
+
 export function portablePath(path: string): void {
   const segments = path.split("/");
   if (

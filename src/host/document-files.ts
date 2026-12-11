@@ -1,21 +1,20 @@
-import { readFile, stat } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import { app, type BrowserWindow } from "electron";
 import type { DocumentOwner } from "../backend/document-owner.js";
-import { validateDocument } from "../backend/document-validation.js";
 import type { Drawing } from "../model/benches.js";
 import { type CameraState, validateCameraState } from "../model/camera-state.js";
-import { archivedDrawing, drawingArchive } from "../model/document-archive.js";
+import { drawingArchive } from "../model/document-archive.js";
 import type { DocumentStatus } from "../model/document-host.js";
 import {
   type DrawingContents,
   DrawingContentsCache,
   sameDrawingContents,
 } from "../model/drawing-contents.js";
-import { readPortableArchive, writePortableArchive } from "../model/portable-archive.js";
+import { writePortableArchive } from "../model/portable-archive.js";
 import { DrawingTrust, usesCustomDecorators } from "../security/drawing-trust.js";
 import { portableDigest } from "../security/signatures.js";
 import type { AgentWorkspace } from "./agent-workspace.js";
+import { readDrawingFile } from "./read-drawing-file.js";
 import { safeWrite } from "./safe-write.js";
 import { sessionDialogs as dialog } from "./session-dialogs.js";
 import { signingDevice } from "./signing-device.js";
@@ -66,13 +65,10 @@ export class DocumentFiles {
     await this.remembered(this.path).catch(console.error);
   }
   async prepare(path: string) {
-    if ((await stat(path)).size > 72 * 1024 * 1024) throw new Error("Document is too large.");
-    const archive = readPortableArchive(await readFile(path));
-    const drawing = archivedDrawing(archive);
-    for (const { document } of drawing.benches) validateDocument(document);
+    const archive = await readDrawingFile(path);
     const trust = new DrawingTrust(signingDevice(this.window));
-    await trust.opened(drawing, archive.files, archive.seals);
-    return { path, ...archive, drawing, trust };
+    await trust.opened(archive.drawing, archive.files, archive.seals);
+    return { path, ...archive, trust };
   }
   async open(
     path: string,

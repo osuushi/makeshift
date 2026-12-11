@@ -93,6 +93,9 @@ and creates an independent copy. Open shows the browser library, newest saved fi
 with an Import file action. Imported files acquire a browser identity on first Save.
 Names are labels; distinct drawings can share a name. The saved baseline and identity
 change only after the storage transaction commits. Failed storage writes leave work dirty.
+Import, Save, Download and workspace edits use the shared
+[archive limits](persistence.md#portable-agent-workspace).
+Available memory and the browser's storage quota can still limit large drawings.
 
 Download drawing asks for a name and exports a portable copy through a file picker
 where available, or a browser download in Safari. Download does not mark unsaved
