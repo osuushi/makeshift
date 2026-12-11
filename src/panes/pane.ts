@@ -69,7 +69,9 @@ export function createPane(options: PaneOptions) {
   root.append(bar, body, grip);
   return { root, body, bar, title, menu, grip, state, options, empty: false };
 }
-export type Pane = ReturnType<typeof createPane>;
+export type Pane = ReturnType<typeof createPane> & {
+  dragPosition?: Pick<Placement, "x" | "y">;
+};
 
 export function populatePaneMenu(p: Pane, choices: HTMLOptionElement[]) {
   p.menu.querySelector("optgroup")?.remove();
@@ -83,25 +85,31 @@ export function populatePaneMenu(p: Pane, choices: HTMLOptionElement[]) {
   p.menu.append(group);
 }
 
+export function floatingWidth(p: Pane, app: HTMLElement) {
+  return Math.min(app.clientWidth, Math.max(186, p.state.width));
+}
+
 export function paintPane(p: Pane, app: HTMLElement) {
   const { root, state } = p,
-    floating = state.place === "floating";
+    floating = !!p.dragPosition || state.place === "floating";
   root.hidden = state.hidden || (p.empty && state.autoHide);
   root.classList.toggle("floating", floating);
   root.classList.toggle("folded", state.folded);
   p.title.setAttribute("aria-expanded", String(!state.folded));
   if (p.menu.value === "") {
     const option = Array.from(p.menu.options).find((o) => o.value === "auto");
-    if (option) option.text = state.autoHide ? "Keep visible when empty" : "Hide when empty";
+    const label = state.autoHide ? "Keep visible when empty" : "Hide when empty";
+    if (option && option.text !== label) option.text = label;
   }
   const natural = !floating && p.options.fitContent && state.height === p.options.height;
   root.classList.toggle("fit-content", !state.folded && Boolean(natural));
   root.style.height = state.folded || natural ? "auto" : `${state.height}px`;
   if (floating) {
-    const width = Math.min(app.clientWidth, Math.max(186, state.width));
+    const { x, y } = p.dragPosition ?? state;
+    const width = floatingWidth(p, app);
     root.style.width = `${width}px`;
-    root.style.left = `${Math.max(0, Math.min(app.clientWidth - width, state.x))}px`;
-    root.style.top = `${Math.max(0, Math.min(app.clientHeight - root.offsetHeight, state.y))}px`;
+    root.style.left = `${Math.max(0, Math.min(app.clientWidth - width, x))}px`;
+    root.style.top = `${Math.max(0, Math.min(app.clientHeight - root.offsetHeight, y))}px`;
   } else {
     root.style.width = root.style.left = root.style.top = "";
   }

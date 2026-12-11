@@ -1,6 +1,6 @@
 .tool-selection-step {
   position: absolute;
-  z-index: 100;
+  z-index: var(--workspace-status-z);
   bottom: max(24px, env(safe-area-inset-bottom));
   left: 50%;
   transform: translateX(-50%);
