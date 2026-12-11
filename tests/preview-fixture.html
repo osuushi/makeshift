@@ -1,9 +1,19 @@
-<!doctype html><meta charset="utf-8"><main id="app"></main><script type="module">
+<!doctype html><meta charset="utf-8"><main id="app">
+  <div class="calculation-progress" hidden>
+    Calculating geometry…
+    <button type="button">Cancel calculation</button>
+  </div>
+</main><script type="module">
 import '../src/sketch/style.css';
+import '../src/sketch/calculation.css';
 import { installPreviewPane } from '../src/agent/preview-pane.ts';
+import { PreviewStatus } from '../src/decorators/preview-status.ts';
 import { WorkspacePanes } from '../src/panes/workspace.ts';
 
 const panes = new WorkspacePanes(document.querySelector('#app'));
+const progress = document.querySelector('.calculation-progress');
+progress.querySelector('button').onclick = () => { progress.hidden = true; };
+new PreviewStatus();
 for(const title of ["Entities","Tools","Status"])panes.register({id:title,title,place:"left",height:100});
 installPreviewPane(panes);
 </script>

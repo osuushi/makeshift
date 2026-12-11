@@ -11,6 +11,29 @@ async function dragControl(page, control, dx, dy) {
   await page.mouse.up();
 }
 
+// A correct final position can hide a label-only drag or lost capture on undocking.
+async function dragPane(page, pane, title) {
+  const start = await pane.boundingBox();
+  const handle = await title.boundingBox();
+  const x = handle.x + 40;
+  const y = handle.y + 10;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x - 330, y + 20, { steps: 8 });
+  const held = await pane.boundingBox();
+  assert.ok(Math.abs(held.x - start.x + 330) < 1 && Math.abs(held.y - start.y - 20) < 1);
+  assert.ok(await pane.locator(".measurement-readout").isVisible());
+  assert.equal(await page.locator(".pane-drag-label").count(), 0);
+  await page.mouse.move(60, 100);
+  await page.locator(".pane-drop-marker").waitFor();
+  assert.equal(await page.locator(".pane-drag-label").textContent(), "Measurements");
+  await page.mouse.move(x - 330, y + 20);
+  assert.deepEqual(await pane.boundingBox(), held);
+  assert.equal(await page.locator(".pane-drop-marker").count(), 0);
+  await page.mouse.up();
+  assert.deepEqual(await pane.boundingBox(), held);
+}
+
 // Real selected curves keep measurement/constraint visibility and rerenders in play.
 // Unit layout tests cannot catch panel interception of canvas gestures or lost controls.
 export async function inspectorRoute(page, name) {
@@ -19,7 +42,7 @@ export async function inspectorRoute(page, name) {
   await click(page, 8, 4);
   await page.locator(".measurement-readout > div").first().waitFor();
   const original = (await inspect(page)).document;
-  await dragControl(page, title, -330, 20);
+  await dragPane(page, pane, title);
   assert.ok(await pane.evaluate((el) => el.classList.contains("floating")));
   const before = await pane.boundingBox();
   await dragControl(page, pane.locator(".pane-grip"), 35, 30);

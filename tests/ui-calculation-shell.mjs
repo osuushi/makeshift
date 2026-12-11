@@ -5,13 +5,13 @@ import { inspect, reset } from "./ui-helpers.mjs";
 import { chooseTool } from "./ui-tools.mjs";
 
 const fixture = JSON.parse(await readFile("tests/fixtures/shell-cylindrical-splines.json", "utf8"));
-// Three independent copies keep the real calculation observable after optimization.
+// Three bodies can finish before the 500 ms progress delay. Keep Cancel observable.
 // Only document-local identities change; all BReps remain the captured exact geometry.
 const source = fixture.document.bodies[0];
 const identities = [source.id, ...source.faces.map((f) => f.id), ...source.edges.map((e) => e.id)];
 const document = {
   ...fixture.document,
-  bodies: [0, 1, 2].map((index) => {
+  bodies: Array.from({ length: 12 }, (_, index) => {
     const ids = new Map(identities.map((id) => [id, `${index}-${id}`]));
     return JSON.parse(JSON.stringify(source, (_, value) => ids.get(value) ?? value));
   }),
@@ -23,16 +23,19 @@ export async function shellCalculationRoute(page, name) {
     mimeType: "application/json",
     buffer: Buffer.from(JSON.stringify({ format: "makeshift", version: 1, document })),
   });
-  await page.waitForFunction(() => window.makeshiftInspect().document.bodies?.length === 3);
+  await page.waitForFunction(
+    (count) => window.makeshiftInspect().document.bodies?.length === count,
+    document.bodies.length,
+  );
   const original = (await inspect(page)).document;
-  for (let index = 1; index <= 3; index++)
+  for (let index = 1; index <= document.bodies.length; index++)
     await page
       .getByRole("button", { name: `Select Body ${index}`, exact: true })
       .click({ modifiers: index > 1 ? ["Shift"] : [] });
   await page.keyboard.press("s");
   const input = page.getByRole("textbox", { name: "Shell thickness", exact: true });
   await input.fill("-4");
-  const progress = page.locator(".calculation-progress");
+  const progress = page.locator(".calculation-progress:has(.calculation-label)");
   await progress.waitFor({ state: "visible" });
   assert.match(await progress.textContent(), /Calculating shell/);
   await page.getByRole("button", { name: "Cancel calculation", exact: true }).click();

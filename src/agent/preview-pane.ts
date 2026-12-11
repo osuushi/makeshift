@@ -17,9 +17,33 @@ declare global {
   }
 }
 
-/** Native views always composite above HTML. Keep an image underneath overlapping panes. */
-function covered(pane: HTMLElement, rect: PreviewLayout, floats: HTMLElement[]) {
-  for (const other of floats) {
+const notices =
+  ".calculation-progress, .decorator-preview-status, .tool-selection-step, .bug-report-panel";
+
+/** Watch banners appearing and disappearing even when no pane changes size. */
+function observeNotices(app: HTMLElement, resize: ResizeObserver, schedule: () => void) {
+  for (const el of document.querySelectorAll(notices)) resize.observe(el);
+  const observer = new MutationObserver((changes) => {
+    for (const change of changes) {
+      for (const el of change.removedNodes) {
+        if (el instanceof Element && el.matches(notices)) {
+          resize.unobserve(el);
+          schedule();
+        }
+      }
+      for (const el of change.addedNodes)
+        if (el instanceof Element && el.matches(notices)) resize.observe(el);
+    }
+  });
+  // Only watch the containers that mount notices, never the changing scene subtree.
+  for (const parent of [document.body, app, app.querySelector("#world")])
+    if (parent) observer.observe(parent, { childList: true });
+  return observer;
+}
+
+/** Native views composite above HTML. Use their captured image under overlapping UI. */
+function covered(pane: HTMLElement, rect: PreviewLayout, overlays: NodeListOf<HTMLElement>) {
+  for (const other of overlays) {
     if (other === pane) continue;
     const bounds = other.getBoundingClientRect();
     const left = Math.max(rect.x, bounds.left),
@@ -27,10 +51,31 @@ function covered(pane: HTMLElement, rect: PreviewLayout, floats: HTMLElement[]) 
     const top = Math.max(rect.y, bounds.top),
       bottom = Math.min(rect.y + rect.height, bounds.bottom);
     if (left >= right || top >= bottom) continue;
+    // Notices and drop indicators are above every pane, including pointer-transparent ones.
+    if (!other.classList.contains("workspace-pane")) return true;
     const hit = document.elementFromPoint((left + right) / 2, (top + bottom) / 2);
     if (hit && !pane.contains(hit)) return true;
   }
   return false;
+}
+
+function previewLayout(
+  pane: ReturnType<WorkspacePanes["register"]>,
+  overlays: NodeListOf<HTMLElement>,
+): PreviewLayout {
+  const rect = pane.body.getBoundingClientRect();
+  const stack = pane.element.closest(".pane-stack")?.getBoundingClientRect();
+  const y = Math.max(rect.y, stack?.top ?? rect.y);
+  const height = Math.max(0, Math.min(rect.bottom, stack?.bottom ?? rect.bottom) - y);
+  const collapsed = rect.width < 1 || height < 1 || pane.element.matches(".floating.docking");
+  const layout = { x: rect.x, y, width: rect.width, height, collapsed };
+  // While moving, render the image with the title so the native view cannot lag a frame behind.
+  return {
+    ...layout,
+    covered:
+      !collapsed &&
+      (pane.element.classList.contains("moving") || covered(pane.element, layout, overlays)),
+  };
 }
 
 /** Native child views need screen bounds even when a sibling moves without resizing them. */
@@ -44,26 +89,11 @@ export function installPreviewPane(panes: WorkspacePanes): () => void {
   let frame = 0;
   const sync = () => {
     frame = 0;
-    const floats = Array.from(
-      panes.app.querySelectorAll<HTMLElement>(".workspace-pane.floating:not([hidden])"),
+    const overlays = document.querySelectorAll<HTMLElement>(
+      `.workspace-pane.floating:not([hidden], .docking), .pane-drag-label, .pane-drop-marker, ${notices}`,
     );
     for (const [id, item] of active) {
-      const rect = item.pane.body.getBoundingClientRect();
-      const stack = item.pane.element.closest(".pane-stack")?.getBoundingClientRect();
-      const layout: PreviewLayout = {
-        x: rect.x,
-        y: Math.max(rect.y, stack?.top ?? rect.y),
-        width: rect.width,
-        height: Math.max(
-          0,
-          Math.min(rect.bottom, stack?.bottom ?? rect.bottom) -
-            Math.max(rect.top, stack?.top ?? rect.top),
-        ),
-        collapsed: false,
-      };
-      layout.collapsed =
-        layout.width < 1 || layout.height < 1 || item.pane.element.classList.contains("moving");
-      layout.covered = !layout.collapsed && covered(item.pane.element, layout, floats);
+      const layout = previewLayout(item.pane, overlays);
       const signature = JSON.stringify(layout);
       if (signature !== item.previous) {
         item.previous = signature;
@@ -83,6 +113,7 @@ export function installPreviewPane(panes: WorkspacePanes): () => void {
   };
   const observer = new ResizeObserver(schedule);
   observer.observe(panes.app);
+  const banners = observeNotices(panes.app, observer, schedule);
   const abort = new AbortController();
   panes.app.addEventListener("pane-layout", schedule, { signal: abort.signal });
   window.addEventListener("scroll", schedule, { capture: true, signal: abort.signal });
@@ -113,6 +144,7 @@ export function installPreviewPane(panes: WorkspacePanes): () => void {
   });
   return () => {
     unsubscribe();
+    banners.disconnect();
     observer.disconnect();
     abort.abort();
     cancelAnimationFrame(frame);
