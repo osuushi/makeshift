@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { meshInputs } from "../scripts/mesh-inputs.mjs";
+import { autoDeployDecision } from "../scripts/release/auto-deploy.mjs";
 import { requireSuccessfulCheck } from "../scripts/release/required-check.mjs";
 import { updateFeed } from "../scripts/release/update-feed.mjs";
 import { releaseVersion } from "../scripts/release/version.mjs";
@@ -32,6 +33,43 @@ test("release requires completed successful main-push Check at its exact commit"
     assert.throws(() => requireSuccessfulCheck([{ ...run, ...change }, run], sha));
   }
   assert.throws(() => requireSuccessfulCheck([run], "main"));
+});
+
+test("only the current main PR merge deploys on its first passing Check attempt", () => {
+  const sha = "a".repeat(40);
+  const older = "b".repeat(40);
+  const merge = {
+    number: 293,
+    merged_at: "2026-12-13T18:14:39Z",
+    base: { ref: "main" },
+    merge_commit_sha: sha,
+  };
+  function decide(pulls, tip = sha, previous = []) {
+    const run = { id: 42, head_sha: sha, run_attempt: previous.length + 1 };
+    const replies = new Map([
+      [`commits/${sha}/pulls`, pulls],
+      ["git/ref/heads/main", { object: { sha: tip } }],
+      ...previous.map((conclusion, i) => [`actions/runs/42/attempts/${i + 1}`, { conclusion }]),
+    ]);
+    return autoDeployDecision(sha, run, (path) => {
+      assert.ok(replies.has(path), path);
+      return replies.get(path);
+    }).release;
+  }
+  assert.equal(decide([merge]), true);
+  assert.equal(decide([merge], sha, ["failure", "cancelled"]), true);
+  assert.equal(decide([merge], sha, ["success", "failure"]), false);
+  assert.equal(decide([merge], older), false);
+  assert.equal(decide([]), false);
+  for (const change of [
+    { merged_at: null },
+    { base: { ref: "topic" } },
+    { merge_commit_sha: older },
+  ]) {
+    const other = { ...merge, ...change };
+    assert.equal(decide([other]), false);
+    assert.equal(decide([other, merge]), true);
+  }
 });
 
 test("static preview feed names the exact timestamped ZIP and packaged numeric version", () => {

@@ -2,9 +2,9 @@
 
 Makeshift's original code is LGPL-2.1-or-later; dependency licenses remain unchanged.
 The first distribution target is Apple Silicon on macOS 14 or newer, outside the
-App Store. Release builds are manually requested from `main`; they do not run
-on pushes or pull requests. Intel and Windows installers are outside this release
-pipeline. Signed Apple Silicon releases receive automatic preview updates.
+App Store. Merging a pull request into `main` starts the release process below.
+Intel and Windows installers are outside this release pipeline. Signed Apple
+Silicon releases receive automatic preview updates.
 
 The disposable macOS ticket-download jobs block UDP/443, so Apple's
 ticket delivery uses HTTPS over TCP. This follows the
@@ -13,13 +13,25 @@ Signature, notarization, stapler validation and Gatekeeper checks remain require
 
 ## Release everything from GitHub
 
-After **Check** passes on `main`, run **Actions → Release all → Run workflow**
-with `main` selected. It verifies Check for that exact commit, then runs the
-existing macOS and web release pipelines in parallel from the same commit.
+After a PR merges, **Check** runs on the resulting push to `main`. Its first
+successful attempt automatically starts **Release all**. The release verifies
+the successful Check for that exact commit, then runs the macOS and web release
+pipelines in parallel from the same commit.
 This publishes the signed macOS app, matching sources and preview update feed,
 the standalone web app and sources, and the web and landing-demo deployments.
 The existing `macos-release`, `web-release` and `github-pages` environments,
 credentials and approval rules still apply.
+
+The automatic preflight uses read access to pull requests to match the commit
+to a merged PR targeting `main`. Direct pushes, PR checks, manually dispatched
+checks and failed or cancelled checks cannot publish automatically. The checked
+commit must still be the tip of `main` when the release leaves the queue. Newer
+merges can supersede waiting builds. An active release runs to completion.
+
+If Check fails, fix the failure or rerun the failed jobs on the original push.
+Rerunning an already successful Check does not publish a duplicate. For an
+intentional rebuild, use **Actions → Release all → Run workflow** on `main`
+after its push Check passes.
 
 The individual **Release macOS arm64** and **Release web mode** actions remain
 available. Publication is independent: one pipeline can finish even if the other
@@ -111,7 +123,7 @@ certificate. An individual paid Developer Program membership is sufficient.
 Do not put credentials in the checkout, chat, logs or caches. The workflow imports
 its certificate into a temporary keychain and removes it even if signing fails.
 
-Run **Actions → Release macOS arm64 → Run workflow**, selecting `main` after its
+For a macOS-only build, run **Actions → Release macOS arm64 → Run workflow** on `main` after its
 **Check** workflow passes. Release requires the newest main-push Check run for
 the exact source commit to have completed successfully; missing, pending, failed
 or cancelled checks stop the release before native setup. Wait for Check to pass

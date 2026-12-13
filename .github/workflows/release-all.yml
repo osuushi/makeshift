@@ -1,16 +1,36 @@
 name: Release all
 on:
   workflow_dispatch:
+  workflow_run:
+    workflows: [Check]
+    branches: [main]
+    types: [completed]
 permissions:
   contents: read
   actions: read
 concurrency:
   group: release-all
   cancel-in-progress: false
+  # A skipped Check notification must not evict a pending release.
+  queue: max
 jobs:
   preflight:
+    # workflow_run uses the default branch tip. Never release a different SHA
+    # from the one that passed, or run release code from a pull request.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_repository.full_name == github.repository &&
+       github.event.workflow_run.head_sha == github.sha)
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    outputs:
+      release: ${{ github.event_name == 'workflow_dispatch' || steps.merge.outputs.release == 'true' }}
     steps:
       - name: Require main
         env:
@@ -25,8 +45,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/release/required-check.mjs
+      - name: Select the current main merge on its first passing Check
+        if: github.event_name == 'workflow_run'
+        id: merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/release/auto-deploy.mjs
   macos:
     needs: preflight
+    if: needs.preflight.outputs.release == 'true'
     uses: ./.github/workflows/release-macos.yml
     secrets: inherit
     permissions:
@@ -36,6 +63,7 @@ jobs:
       id-token: write
   web:
     needs: preflight
+    if: needs.preflight.outputs.release == 'true'
     uses: ./.github/workflows/release-web.yml
     secrets: inherit
     permissions:

@@ -230,6 +230,32 @@ test("web Pages publication works without the GitHub metadata API", async (t) =>
   assert.equal(published("index.html"), "<title>Makeshift</title>");
 });
 
+test("both automatic publishers depend on the main push Check and merge decision", async () => {
+  const read = async (name) => parse(await readFile(`.github/workflows/${name}.yml`, "utf8"));
+  const check = await read("check-macos");
+  const all = await read("release-all");
+  assert.ok("workflow_dispatch" in all.on);
+  assert.deepEqual(all.on.workflow_run, {
+    workflows: [check.name],
+    branches: check.on.push.branches,
+    types: ["completed"],
+  });
+  assert.equal(all.concurrency["cancel-in-progress"], false);
+  const { preflight, macos, web } = all.jobs;
+  assert.match(preflight.if, /workflow_run.event == 'push'/);
+  assert.match(preflight.if, /workflow_run.conclusion == 'success'/);
+  assert.match(preflight.if, /workflow_run.head_repository.full_name == github.repository/);
+  assert.match(preflight.if, /workflow_run.head_sha == github.sha/);
+  assert.ok(preflight.steps.some((s) => s.run === "node scripts/release/required-check.mjs"));
+  const merge = preflight.steps.find((s) => s.run === "node scripts/release/auto-deploy.mjs");
+  assert.equal(merge.if, "github.event_name == 'workflow_run'");
+  assert.ok(preflight.outputs.release.includes(`steps.${merge.id}.outputs.release == 'true'`));
+  for (const job of [macos, web]) {
+    assert.equal(job.needs, "preflight");
+    assert.equal(job.if, "needs.preflight.outputs.release == 'true'");
+  }
+});
+
 test("macOS recovery graph isolates saved artifacts and keeps demos exclusively in web release", async () => {
   const read = async (name) => parse(await readFile(`.github/workflows/${name}.yml`, "utf8"));
   const release = await read("release-macos"),
