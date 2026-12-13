@@ -168,7 +168,10 @@ run on cache hits. Renderer and host TypeScript rebuild on every run.
 Linux Electron installs system/display dependencies through
 `scripts/ci-browser-deps.sh`, retaining three-minute setup limits, 30-second apt
 network timeouts and two retries. It uses the npm-installed Electron binary and
-does not download Chromium/WebKit browser binaries. Setup failures remain failures.
+does not download Chromium/WebKit browser binaries. The demo and web release
+jobs use the same script. On hosted Ubuntu 24.04 runners, apt uses the image's
+Ubuntu sources for browser libraries and ffmpeg, so a third-party feed outage
+cannot block setup. Ubuntu package or browser installation failures still fail the job.
 
 `npm run test:smoke` exercises the built hidden Electron app: sandbox, pointer-drawn
 rectangle, real native extrusion, temporary preview, acceptance, Undo/Redo, renderer

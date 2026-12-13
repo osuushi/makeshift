@@ -72,10 +72,10 @@ jobs:
           fi
       - name: Install web build dependencies
         run: |
-          sudo apt-get update
-          sudo apt-get install -y ffmpeg
           npm ci --ignore-scripts
-          npx playwright install --with-deps chromium webkit
+          bash scripts/ci-browser-deps.sh web
+          sudo apt-get install -y ffmpeg
+          npx playwright install chromium webkit
       - name: Build static web mode
         run: |
           source .cache/emsdk/emsdk_env.sh
