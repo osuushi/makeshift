@@ -194,10 +194,15 @@ or accepted BRep changes. See [STEP export](persistence.md#step-export).
 
 ## Thread geometry contract
 
-Equal reference diameters plus the same resolved thread definition must produce
-compatible male/female profiles, with independently chosen lengths. Resolve
-profile, pitch, hand, start count (one initially), reference convention and fit
-allowance consistently; independent defaults per face must not break mating.
+For mating threads, model the shank and bore at the same reference diameter and
+set **Cut into** to the **same option on both faces**. Choose **Rod** (`cut: "rod"`) on
+both when the reference is the rod’s major diameter, or **Hole** (`cut: "hole"`) on
+both when it is the rod’s minor diameter. The cylindrical face determines whether
+Threads generates an exterior or an interior thread.
+
+For example, a 10 mm shank and a 10 mm bore can use FDM fine and **Cut into Rod**
+on both faces. Match the resolved pitch, profile, handedness and tip truncation
+for both threads. Threads use a single start. The length and end tapers can differ.
 
 | Reference mode | Exterior rod | Interior hole |
 | --- | --- | --- |
@@ -206,11 +211,8 @@ allowance consistently; independent defaults per face must not break mating.
 
 This describes the zero-clearance reference construction. Hole radial relief is
 one outward radial offset applied to the entire female profile, including roots,
-crests and flanks; it is not a normal-to-flank offset or an ISO fit class. The rod
-receives no second allowance. The control displays millimeters.
-The shared Cut into control has only Rod and Hole options. Selecting the same
-option for equal-diameter mating faces uses the same reference construction;
-the label does not switch by face type.
+crests and flanks. Set the fit allowance with **Clearance**, in millimeters, and
+keep the modeled shank and bore at the shared reference diameter.
 Thread cuts clear intersecting material in their owning body within the thread
 volume and axial extent. Compatibility does not promise assembly through other
 bodies, unthreaded portions or blind-hole bottoms outside that extent.

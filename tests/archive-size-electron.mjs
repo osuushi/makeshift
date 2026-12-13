@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { launchElectron, saveDocument } from "./native-documents.mjs";
+import { launchElectron, openDocument, saveDocument } from "./native-documents.mjs";
 import { drag, settled } from "./ui-helpers.mjs";
 import { chooseTool } from "./ui-tools.mjs";
 
@@ -26,7 +26,7 @@ try {
     const sketch = window.makeshiftInspect().document.sketches[0];
     const reply = await window.makeshiftModel({
       kind: "edit",
-      sketch: { ...sketch, padding: "x".repeat(64 * 1024 * 1024) },
+      sketch: { ...sketch, padding: "x".repeat(73 * 1024 * 1024) },
     });
     if (reply.error) throw new Error(reply.error);
   });
@@ -46,9 +46,17 @@ try {
   assert.equal(result.status.path, copy, "successful Save As adopts the new path");
   assert.equal(result.status.edited, false, "successful Save clears the unsaved baseline");
   const saved = await readFile(original);
-  assert.ok(saved.length > 64 * 1024 * 1024);
+  assert.ok(saved.length > 72 * 1024 * 1024);
   assert.deepEqual(await readFile(copy), saved);
-  console.log("electron: Save and Save As accept model content above the former 64 MiB limit");
+  // Open the original from the copy so the host has to read it into a fresh document owner.
+  await openDocument(page, original);
+  await page.waitForFunction(() => window.makeshiftInspect?.().document.sketches.length === 1);
+  const reopened = await page.evaluate(() => {
+    const sketch = window.makeshiftInspect().document.sketches[0];
+    return { curves: sketch.curves.length, padding: sketch.padding.length };
+  });
+  assert.deepEqual(reopened, { curves: 4, padding: 73 * 1024 * 1024 });
+  console.log("electron: Save, Save As and Open preserve a sketch above 72 MiB");
 } finally {
   await app?.close();
   await rm(root, { recursive: true, force: true });

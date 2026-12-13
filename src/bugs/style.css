@@ -1,6 +1,6 @@
 .bug-report-panel {
   position: absolute;
-  z-index: 12000;
+  z-index: var(--workspace-status-z);
   right: 20px;
   bottom: 24px;
   display: flex;

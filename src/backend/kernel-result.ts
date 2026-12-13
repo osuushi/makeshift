@@ -16,7 +16,12 @@ export interface KernelResult<Mode extends BooleanMode | "inspect" = BooleanMode
       edgeIndexes: number[];
       offsetFaceIndexes?: number[];
       offsetSelected?: boolean;
-      blend?: { radius: number; outward: 1 | -1; faceIndexes: number[] } | null;
+      blend?: {
+        radius: number;
+        outward: 1 | -1;
+        faceIndexes: number[];
+        cornerSupportIndexes?: [number, number];
+      } | null;
       chamfer?: {
         distance: number;
         distanceScale: number;
@@ -94,6 +99,10 @@ function materializeFace(
           radius: blend.radius,
           outward: blend.outward,
           faces: blend.faceIndexes.map((i) => reference(faceIds, i, "blend")),
+          cornerSupports: blend.cornerSupportIndexes && [
+            reference(faceIds, blend.cornerSupportIndexes[0], "blend"),
+            reference(faceIds, blend.cornerSupportIndexes[1], "blend"),
+          ],
         }
       : null,
     edges: edgeIndexes.map((i) => reference(edgeIds, i, "face")),

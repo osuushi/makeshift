@@ -56,6 +56,11 @@ function face(value: unknown, faces: number, edges: number, known: ReadonlySet<s
     positive(blend.radius);
     sign(blend.outward);
     indexes(blend.faceIndexes, faces);
+    if (blend.cornerSupportIndexes !== undefined) {
+      const supports = array(blend.cornerSupportIndexes);
+      requireKernel(supports.length === 2 && supports[0] !== supports[1], "corner fillet supports");
+      indexes(supports, faces);
+    }
   }
   if (f.chamfer != null) {
     const chamfer = object(f.chamfer);

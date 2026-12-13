@@ -16,6 +16,14 @@
   overflow-x: auto;
   scrollbar-width: thin;
 }
+.bench-tab {
+  display: flex;
+  flex: none;
+  border-radius: 4px;
+}
+.bench-tab:has(.bench-delete:not([hidden])) [role="tab"] {
+  padding-inline-end: 4px;
+}
 .bench-strip :is(button, input) {
   flex: none;
   min-height: 28px;
@@ -33,11 +41,14 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.bench-strip :is(button:hover, input, [aria-selected="true"]) {
+.bench-tab:is(:hover, :has([aria-selected="true"])),
+.bench-strip :is(.bench-add:hover, input) {
   background: var(--surface);
+}
+.bench-strip :is(button:hover, input, [aria-selected="true"]) {
   color: var(--text);
 }
-.bench-strip [aria-selected="true"] {
+.bench-tab:has([aria-selected="true"]) {
   box-shadow: inset 0 -2px var(--accent);
 }
 .bench-strip [aria-disabled="true"] {
@@ -46,13 +57,27 @@
 .bench-strip button:focus-visible {
   outline-offset: -2px;
 }
-.bench-strip .bench-add {
+.bench-tab:has([role="tab"]:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.bench-tab [role="tab"]:focus-visible {
+  outline: none;
+}
+.bench-strip .bench-add,
+.bench-strip .bench-delete:not([hidden]) {
   display: inline-grid;
   width: 32px;
   padding: 0;
   place-items: center;
 }
-.bench-add svg {
+.bench-strip .bench-delete:not([hidden]) {
+  width: 26px;
+}
+.bench-strip .bench-delete[aria-disabled="false"]:is(:hover, :focus-visible) {
+  color: var(--danger);
+}
+.bench-strip svg {
   width: 16px;
   height: 16px;
 }
@@ -60,7 +85,8 @@
   .bench-strip :is(button, input) {
     min-height: 44px;
   }
-  .bench-strip .bench-add {
+  .bench-strip .bench-add,
+  .bench-strip .bench-delete:not([hidden]) {
     width: 44px;
   }
 }

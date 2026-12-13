@@ -355,6 +355,14 @@ corner, toroidal rim and spherical corner offsets, and curved radius collapse.
 ordinary clicks/drags in Chromium, WebKit and hidden Electron. These are Makeshift
 runtime findings, not a general arbitrary-surface feasibility claim.
 
+For the captured flange with four selected walls, closure included the four
+corner fillets and the offset failed. Removing the fillets with whole-body
+defeaturing also merged two pairs of coplanar faces on a distant feature. The
+corner-preserving path recovers sharp corners with local swept wedges, protects
+surviving subdivisions during unification, and rounds the moved intersections
+at the measured radii. The captured outward offset moved each wall 16.5 mm,
+kept all four 1.5 mm fillets and continued all 38 faces.
+
 ### Planar contact and topology consumption
 
 Makeshift's stepped-prism reproduction showed why validity alone is insufficient:

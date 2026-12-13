@@ -18,6 +18,7 @@ export interface Drawing {
 export type BenchEdit =
   | { action: "create" }
   | { action: "switch"; id: string }
+  | { action: "delete"; id: string }
   | { action: "rename"; id: string; name: string };
 
 export const defaultBench: BenchTab = { id: "main", name: "Bench 1" };

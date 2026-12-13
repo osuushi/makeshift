@@ -10,5 +10,5 @@
   color: var(--teal);
   font-size: 12px;
   pointer-events: none;
-  z-index: 8;
+  z-index: calc(var(--workspace-status-z) - 1);
 }

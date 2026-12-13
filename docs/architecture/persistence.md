@@ -306,11 +306,12 @@ no absolute/traversal/Windows device paths and no case-folded or file/directory 
 Limits are 60,000 portable files and 2 GiB expanded model plus portable bytes. Directories
 are implicit in file paths; empty directories and executable mode bits are not preserved.
 The writer uses uncompressed ZIP entries; the reader also supports compressed entries.
-The same expanded limit applies to model-only JSON on Save and Open. A failed size
-check happens before the destination write and preserves file identity and Edited
-state. ZIP headers have a separate encoded allowance derived from the file count and maximum
-UTF-8 path length; they do not raise the expanded-content limit. The limits stay below
-classic ZIP size and entry-count boundaries; larger archives require ZIP64 support.
+Desktop and browser Open check the same encoded size before reading the file. ZIP
+headers have a separate allowance derived from the file count and maximum UTF-8 path
+length. Both readers enforce the same expanded limit as Save for ZIP and model-only
+JSON. A failed size check happens before the destination write and preserves file
+identity and Edited state. The limits keep the writer within classic ZIP size and
+entry-count boundaries. The writer does not support ZIP64.
 
 Each document gets its own local Codex home beside (outside) its workspace. Base
 Makeshift configuration and auth are copied there at launch and synchronized locally on

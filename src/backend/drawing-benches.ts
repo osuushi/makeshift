@@ -51,7 +51,7 @@ export class DrawingBenches {
     };
   }
 
-  edit(edit: BenchEdit): void {
+  edit(edit: BenchEdit, operation: HistoryOperation): void {
     switch (edit.action) {
       case "create": {
         const document: SketchDocument = {
@@ -60,12 +60,15 @@ export class DrawingBenches {
           sketchGrid: this.store.data.sketchGrid,
         };
         const tab = nextBenchTab(this.tabs, "Bench", this.entries.length + 1);
-        this.entries.push({ tab, store: this.createStore(tab.id, document) });
+        this.entries.push({ tab, store: this.createStore(tab.id, document, this.store) });
         this.focus(tab.id);
         break;
       }
       case "switch":
         this.focus(edit.id);
+        break;
+      case "delete":
+        this.deleteBench(edit.id, operation);
         break;
       case "rename": {
         if (!validName(edit.name)) throw new Error("Enter a valid bench name");
@@ -76,6 +79,39 @@ export class DrawingBenches {
       default:
         throw new Error("Unknown bench command");
     }
+  }
+
+  private deleteBench(id: string, operation: HistoryOperation): void {
+    const entry = this.entry(id);
+    const index = this.entries.indexOf(entry);
+    const stores = this.entries.map(({ store }) => store);
+    let fallback: string | undefined;
+    const remove = () => {
+      if (this.entries.length === 1) throw new Error("A drawing needs at least one bench");
+      const parent = this.entries.find(({ store }) =>
+        store.data.smartObjects?.some((object) => object.source === id),
+      );
+      if (parent)
+        throw new Error(
+          `“${parent.tab.name}” uses this bench. Delete its linked instances or make them independent first.`,
+        );
+      const current = this.entries.indexOf(entry);
+      fallback = undefined;
+      if (this.active === id) {
+        this.focus((this.entries[current + 1] ?? this.entries[current - 1]).tab.id);
+        fallback = this.active;
+      }
+      this.entries.splice(current, 1);
+    };
+    remove();
+    DocumentStore.recordBenchDeletion(stores, operation, {
+      undo: () => {
+        entry.store.inheritBenchDeletions(this.store);
+        this.entries.splice(index, 0, entry);
+        if (this.active === fallback && !this.path.length) this.focus(id);
+      },
+      redo: remove,
+    });
   }
 
   document(id: string): SketchDocument {
@@ -119,7 +155,7 @@ export class DrawingBenches {
     const store = this.store;
     try {
       for (const { id, name, document } of sources)
-        this.entries.push({ tab: { id, name }, store: this.createStore(id, document) });
+        this.entries.push({ tab: { id, name }, store: this.createStore(id, document, store) });
       return store.accept(document, operation) || sources.length > 0;
     } catch (error) {
       this.entries.length = count;
@@ -127,10 +163,16 @@ export class DrawingBenches {
     }
   }
 
-  private createStore(id: string, document: SketchDocument): DocumentStore {
-    return new DocumentStore(document, (candidate) =>
+  private createStore(
+    id: string,
+    document: SketchDocument,
+    previous?: DocumentStore,
+  ): DocumentStore {
+    const store = new DocumentStore(document, (candidate) =>
       validateSmartLinks(this.snapshot(candidate, id)),
     );
+    if (previous) store.inheritBenchDeletions(previous);
+    return store;
   }
 
   private entry(id: string) {

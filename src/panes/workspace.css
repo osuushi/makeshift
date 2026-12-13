@@ -33,6 +33,9 @@
 .pane-drop-available .pane-tab {
   border-color: var(--accent);
 }
+#app:has(.pane-drop-available) {
+  cursor: grabbing;
+}
 .pane-drop-marker {
   position: fixed;
   z-index: 1199;
@@ -204,6 +207,12 @@
 }
 .workspace-pane.floating.front {
   z-index: 26;
+}
+.workspace-pane.floating.moving {
+  z-index: 1198;
+}
+.workspace-pane.floating.docking {
+  visibility: hidden;
 }
 .workspace-pane.floating.folded {
   min-height: 0;
