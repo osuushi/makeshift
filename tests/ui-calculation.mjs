@@ -3,9 +3,29 @@ import { readFile } from "node:fs/promises";
 import { openDocument } from "./native-documents.mjs";
 import { orient, project } from "./ui-blend-edit.mjs";
 import { inspect, reset } from "./ui-helpers.mjs";
+import { navigationPoint } from "./ui-navigation-inputs.mjs";
 import { chooseTool, toolEnabled } from "./ui-tools.mjs";
 
 const fixture = JSON.parse(await readFile("tests/fixtures/slow-face-delete.json", "utf8"));
+
+// Check actual stacking over a held pane, then leave it under the button for cancellation.
+async function overlapCancel(page, progress) {
+  const title = await page.locator('[data-pane="Measurements"] .pane-title').boundingBox();
+  const button = progress.getByRole("button");
+  const box = await button.boundingBox();
+  await page.mouse.move(title.x + 40, title.y + 10);
+  await page.mouse.down();
+  await page.mouse.move(box.x, box.y - 12, { steps: 4 });
+  assert.ok(
+    await button.evaluate((el) => {
+      const rect = el.getBoundingClientRect();
+      const stack = document.elementsFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+      return stack[0] === el && stack.some((node) => node.matches(".workspace-pane.floating"));
+    }),
+  );
+  await page.mouse.up();
+}
+
 async function selectFace(page) {
   const face = fixture.document.bodies[0].faces.find((f) => f.id === fixture.face);
   await orient(page, face.offsetHandle.normal);
@@ -15,14 +35,20 @@ async function selectFace(page) {
 }
 async function navigation(page) {
   const initial = await page.evaluate(() => window.makeshiftInspect().camera);
-  await page.mouse.move(1000, 620);
+  const { x, y } = await navigationPoint(page);
+  await page.mouse.move(x, y);
   await page.mouse.wheel(40, 30);
   await page.waitForFunction(
     (target) => window.makeshiftInspect().camera.target.some((v, i) => v !== target[i]),
     initial.target,
   );
   const panned = await page.evaluate(() => window.makeshiftInspect().camera);
-  await orient(page, [0.5, 0.5, 1]);
+  // The turntable orientation helper waits for idle, but this orbit must run mid-calculation.
+  await page.keyboard.down("Meta");
+  await page.mouse.down();
+  await page.mouse.move(x - 48, y - 36, { steps: 4 });
+  await page.mouse.up();
+  await page.keyboard.up("Meta");
   await page.waitForFunction(
     (position) => window.makeshiftInspect().camera.position.some((v, i) => v !== position[i]),
     panned.position,
@@ -36,7 +62,7 @@ async function navigation(page) {
   );
   const beforeDrag = await page.evaluate(() => window.makeshiftInspect().camera.target);
   await page.mouse.down({ button: "middle" });
-  await page.mouse.move(970, 600, { steps: 4 });
+  await page.mouse.move(x - 78, y - 56, { steps: 4 });
   await page.mouse.up({ button: "middle" });
   await page.waitForFunction(
     (target) => window.makeshiftInspect().camera.target.some((v, i) => v !== target[i]),
@@ -57,14 +83,22 @@ export async function calculationRoute(page, name) {
   await selectFace(page);
   const before = await inspect(page);
   const undo = await toolEnabled(page, "undo", "undo");
+  const progress = page.locator(".calculation-progress:has(.calculation-label)");
   for (const action of ["Escape", "button"]) {
     await page.keyboard.press("Delete");
-    await page.locator(".calculation-progress").waitFor({ state: "visible" });
+    await progress.waitFor({ state: "visible" });
     assert.match(
       await page.locator(".calculation-label").textContent(),
       /Deleting faces and edges/,
     );
-    assert.equal(await toolEnabled(page, "new document", "new"), false);
+    if (action === "button") await overlapCancel(page, progress);
+    // Closing the tool search with Escape would cancel the calculation under test.
+    assert.ok(
+      await page.evaluate(
+        () =>
+          window.makeshiftInspect().commands.find((command) => command.id === "new")?.unavailable,
+      ),
+    );
     await page.evaluate(() => {
       window.calculationFrames = [];
       window.calculationFrameStart = performance.now();
@@ -97,8 +131,9 @@ export async function calculationRoute(page, name) {
       `${name} ${action}: ${gaps.length} animation frames, maximum gap ${Math.max(...gaps).toFixed(1)} ms`,
     );
     assert.ok(Math.max(...gaps) < 500, "No long renderer stall during kernel work");
-    await page.locator(".calculation-progress").waitFor({ state: "hidden" });
+    await progress.waitFor({ state: "hidden" });
   }
+  await page.getByLabel("Measurements pane options").selectOption("right");
   // Watchdog expiry is covered with an explicit short deadline in native-calculator.test.ts.
   // This real operation can now finish before the production five-minute watchdog.
   // An ordinary successful edit still works after cancellations and a killed calculator.

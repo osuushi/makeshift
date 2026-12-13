@@ -6,6 +6,44 @@ import { build } from "vite";
 import { imagePage } from "../.build/host/agent-cli/preview.js";
 import { launchElectron } from "./native-documents.mjs";
 
+// DOM hit testing alone cannot see the native view covering the bottom of a banner.
+async function previewOverlap(app, page) {
+  const visible = () =>
+    app.evaluate(({ BrowserWindow }) =>
+      BrowserWindow.getAllWindows()[0].contentView.children[0].getVisible(),
+    );
+  const content = page.locator(".preview-pane .pane-content");
+  const progress = page.locator(".calculation-progress");
+  await progress.evaluate((el) => {
+    el.hidden = false;
+  });
+  const banner = await progress.boundingBox();
+  const body = await content.boundingBox();
+  assert.ok(banner.y < body.y && banner.y + banner.height > body.y);
+  await page.waitForFunction(() =>
+    document.querySelector(".preview-pane .pane-content").style.backgroundImage.startsWith("url("),
+  );
+  assert.equal(await visible(), false);
+  await progress.getByRole("button").click();
+  assert.equal(await progress.isVisible(), false);
+  await page.waitForFunction(
+    () => !document.querySelector(".preview-pane .pane-content").style.backgroundImage,
+  );
+  assert.equal(await visible(), true);
+  const status = page.locator(".decorator-preview-status");
+  await status.evaluate((el) => {
+    el.style.bottom = "50%";
+    el.hidden = false;
+  });
+  await page.waitForFunction(() =>
+    document.querySelector(".preview-pane .pane-content").style.backgroundImage.startsWith("url("),
+  );
+  assert.equal(await visible(), false, "Pointer-transparent status also covers native content");
+  await status.evaluate((el) => {
+    el.hidden = true;
+  });
+}
+
 // Native child-view composition, preload IPC and hidden capture require Electron.
 const root = await mkdtemp(join(tmpdir(), "preview-ui-"));
 await mkdir(join(root, "app"));
@@ -67,6 +105,7 @@ try {
   const before = await command({ action: "screenshot" });
   assert.equal(before.width, 640 * scale);
   assert.equal(before.height, 480 * scale);
+  await previewOverlap(app, page);
   await page.getByRole("button", { name: "Profile editor", exact: true }).click();
   const collapsed = await command({ action: "screenshot" });
   assert.equal(collapsed.width, before.width);
@@ -98,8 +137,14 @@ try {
   await page.mouse.move(box.x + 80, box.y + 15);
   await page.mouse.down();
   await page.mouse.move(box.x + 340, box.y + 60);
+  const held = await header.boundingBox();
+  assert.equal(held.x, box.x + 260);
+  await page.waitForFunction(() =>
+    document.querySelector(".preview-pane .pane-content").style.backgroundImage.startsWith("url("),
+  );
+  assert.equal(await page.locator(".pane-drag-label").count(), 0);
   await page.mouse.up();
-  assert.ok((await header.boundingBox()).x > box.x);
+  assert.deepEqual(await header.boundingBox(), held);
   const bounds = await page.locator(".preview-pane").boundingBox();
   await page.mouse.move(bounds.x + bounds.width - 3, bounds.y + bounds.height - 3);
   await page.mouse.down();

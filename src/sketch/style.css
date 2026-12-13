@@ -6,6 +6,8 @@
   box-sizing: border-box;
 }
 :root {
+  /* Workspace notices stay above pane and toolbox drag feedback. */
+  --workspace-status-z: 12000;
   font:
     14px -apple-system,
     BlinkMacSystemFont,
