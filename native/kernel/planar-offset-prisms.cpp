@@ -3,16 +3,20 @@
 #include "offset-geometry.h"
 #include "offset-continuation.h"
 #include <BRepAdaptor_Surface.hxx>
+#include <BRepAlgoAPI_Cut.hxx>
 #include <BRepAlgoAPI_Fuse.hxx>
 #include <BRepBuilderAPI_Transform.hxx>
 #include <BRepPrimAPI_MakePrism.hxx>
 #include <BRep_Tool.hxx>
 #include <ShapeUpgrade_UnifySameDomain.hxx>
 #include <Standard_Failure.hxx>
+#include <TopExp.hxx>
 #include <TopExp_Explorer.hxx>
+#include <TopTools_IndexedMapOfShape.hxx>
 #include <TopoDS.hxx>
 #include <algorithm>
 #include <cmath>
+#include <memory>
 #include <stdexcept>
 
 namespace {
@@ -31,17 +35,18 @@ bool sameSupport(const TopoDS_Face& a, const TopoDS_Face& b) {
     return x.Cylinder().Axis().IsCoaxial(axis, 1e-10, 1e-7) &&
            std::abs(x.Cylinder().Radius() - y.Cylinder().Radius()) < 1e-7;
 }
-void continueOrigins(std::vector<SourceEntity>& origins, BRepAlgoAPI_Fuse& fuse) {
+void continueOrigins(std::vector<SourceEntity>& origins, BRepAlgoAPI_BooleanOperation& operation) {
     std::vector<SourceEntity> next;
     for (const auto& origin : origins) {
-        if (!fuse.IsDeleted(origin.shape)) next.push_back(origin);
-        for (const auto* list : {&fuse.Modified(origin.shape), &fuse.Generated(origin.shape)})
+        if (!operation.IsDeleted(origin.shape)) next.push_back(origin);
+        for (const auto* list : {&operation.Modified(origin.shape), &operation.Generated(origin.shape)})
             for (const auto& shape : *list)
                 if (shape.ShapeType() == origin.shape.ShapeType()) next.push_back({origin.id, shape});
     }
     origins = std::move(next);
 }
-Result build(const Operand& body, const std::vector<FaceOffset>& offsets, double distance) {
+Result build(const Operand& body, const std::vector<FaceOffset>& offsets, double distance,
+             bool preserveSubdivisions) {
     auto shape = body.shape;
     auto origins = body.entities;
     std::vector<TopoDS_Face> targets, fixed;
@@ -54,7 +59,7 @@ Result build(const Operand& body, const std::vector<FaceOffset>& offsets, double
         const auto travel = offsetContinuation(body.shape, offset.face, offset.distance);
         gp_Trsf move; move.SetTranslation(travel);
         targets.push_back(TopoDS::Face(BRepBuilderAPI_Transform(offset.face, move, true).Shape()));
-        if (offset.distance <= 1e-8) continue;
+        if (std::abs(offset.distance) <= 1e-8) continue;
         BRepPrimAPI_MakePrism prism(offset.face, travel, true);
         // Each generator was certified against the adjacent support. This is
         // continuation to a parallel cap plane, including oblique tube walls.
@@ -63,15 +68,29 @@ Result build(const Operand& body, const std::vector<FaceOffset>& offsets, double
                 if (generated.ShapeType() == TopAbs_FACE) fixed.push_back(TopoDS::Face(generated));
         for (const auto& source : body.entities)
             if (source.shape.IsSame(offset.face)) origins.push_back({source.id, prism.LastShape()});
-        BRepAlgoAPI_Fuse fuse;
+        std::unique_ptr<BRepAlgoAPI_BooleanOperation> operation;
+        if (offset.distance > 0) operation = std::make_unique<BRepAlgoAPI_Fuse>();
+        else operation = std::make_unique<BRepAlgoAPI_Cut>();
         TopTools_ListOfShape arguments, tools; arguments.Append(shape); tools.Append(prism.Shape());
-        fuse.SetArguments(arguments); fuse.SetTools(tools); fuse.SetNonDestructive(true); fuse.Build();
-        if (!fuse.IsDone() || fuse.HasErrors() || fuse.HasWarnings())
-            throw std::runtime_error("Planar offset could not merge contacted material");
-        continueOrigins(origins, fuse);
-        shape = fuse.Shape();
+        operation->SetArguments(arguments);
+        operation->SetTools(tools);
+        operation->SetNonDestructive(true);
+        operation->Build();
+        if (!operation->IsDone() || operation->HasErrors() || operation->HasWarnings())
+            throw std::runtime_error("Planar offset could not retrim contacted material");
+        continueOrigins(origins, *operation);
+        shape = operation->Shape();
     }
-    ShapeUpgrade_UnifySameDomain unify(shape, true, true, false); unify.Build();
+    ShapeUpgrade_UnifySameDomain unify(shape, true, true, false);
+    if (preserveSubdivisions) {
+        TopTools_IndexedMapOfShape movingEdges, survivingEdges;
+        for (const auto& offset : offsets) TopExp::MapShapes(offset.face, TopAbs_EDGE, movingEdges);
+        TopExp::MapShapes(shape, TopAbs_EDGE, survivingEdges);
+        for (const auto& source : body.entities)
+            if (survivingEdges.Contains(source.shape) && !movingEdges.Contains(source.shape))
+                unify.KeepShape(source.shape);
+    }
+    unify.Build();
     auto continued = origins;
     for (const auto& origin : origins)
         for (const auto& modified : unify.History()->Modified(origin.shape))
@@ -95,13 +114,15 @@ Result build(const Operand& body, const std::vector<FaceOffset>& offsets, double
     return std::move(results.front());
 }
 }
-std::optional<Result> planarOffsetPrisms(const Operand& body, const std::vector<TopoDS_Face>& seeds, double distance) {
-    if (distance <= 0 || seeds.size() != 1 ||
+std::optional<Result> planarOffsetPrisms(const Operand& body, const std::vector<TopoDS_Face>& seeds, double distance, bool preserveSubdivisions) {
+    // Inward prisms are used by the corner-fillet path, which also verifies the
+    // final face correspondence and the exact displacement of every selected plane.
+    if ((!preserveSubdivisions && distance <= 0) || seeds.size() != 1 ||
         BRepAdaptor_Surface(seeds.front()).GetType() != GeomAbs_Plane) return std::nullopt;
     try {
         auto selected = seeds;
         const auto prepared = offset_geometry::prepare(body, "Planar offset", &selected, true);
-        return build(prepared, offsetContacts(prepared.shape, selected, distance), distance);
+        return build(prepared, offsetContacts(prepared.shape, selected, distance), distance, preserveSubdivisions);
     } catch (const Standard_Failure&) { return std::nullopt; }
       catch (const std::runtime_error&) { return std::nullopt; }
 }

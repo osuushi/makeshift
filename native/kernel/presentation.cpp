@@ -3,6 +3,7 @@
 #include "circular-rim.h"
 #include "timing.h"
 #include "blends.h"
+#include "offset-corner-fillets.h"
 #include "offset-thickness.h"
 #include "face-chains.h"
 #include <BRepAdaptor_Curve.hxx>
@@ -83,7 +84,11 @@ void face(std::ostream& out, const TopoDS_Face& shape, const TopTools_IndexedMap
         out << "{\"radius\":" << blend->radius << ",\"outward\":" << blend->outward << ",\"faceIndexes\":[";
         const auto group = blendGroup(blends, {shape});
         for (size_t i=0; i<group.size(); ++i) { if (i) out << ','; out << faces.FindIndex(group[i])-1; }
-        out << "]}";
+        out << ']';
+        if (isPlanarCornerFillet(*blend))
+            out << ",\"cornerSupportIndexes\":[" << faces.FindIndex(blend->supports[0])-1
+                << ',' << faces.FindIndex(blend->supports[1])-1 << ']';
+        out << '}';
     }
     out << ",\"chamfer\":";
     const auto chamfer = std::find_if(chamfers.begin(), chamfers.end(), [&](const auto& c) { return c.face.IsSame(shape); });
