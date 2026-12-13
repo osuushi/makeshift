@@ -35,10 +35,16 @@ export async function shellCalculationRoute(page, name) {
   await page.keyboard.press("s");
   const input = page.getByRole("textbox", { name: "Shell thickness", exact: true });
   await input.fill("-4");
-  const progress = page.locator(".calculation-progress:has(.calculation-label)");
-  await progress.waitFor({ state: "visible" });
+  // The banner can appear and disappear between Playwright's backed-off locator polls.
+  // Observe it every animation frame so the real Cancel click lands while Shell is running.
+  const selector = ".calculation-progress:has(.calculation-label)";
+  await page.waitForFunction((selector) => {
+    const panel = document.querySelector(selector);
+    return panel && !panel.hidden && panel.getClientRects().length > 0;
+  }, selector);
+  const progress = page.locator(selector);
   assert.match(await progress.textContent(), /Calculating shell/);
-  await page.getByRole("button", { name: "Cancel calculation", exact: true }).click();
+  await progress.getByRole("button", { name: "Cancel calculation", exact: true }).click();
   let state = await inspect(page);
   assert.equal(state.interaction, null);
   assert.equal(state.preview, null);
