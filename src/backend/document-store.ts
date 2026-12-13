@@ -14,6 +14,7 @@ import type { ReopenPreview } from "./reopen-preview.js";
 interface HistoryRecord {
   entry: OperationHistoryEntry;
   change?: { before: SketchDocument; after: SketchDocument };
+  deletion?: { undo(): void; redo(): void };
   preview?: ReopenPreview;
   selection?: { before: HistorySelection; after: HistorySelection };
   // Standalone selections share their accepted snapshot; no document copy or owner.
@@ -54,6 +55,31 @@ export class DocumentStore {
   }
   private records: HistoryRecord[] = [];
   private nextId = 1;
+  /** Share one drawing change so Undo and Redo still meet after a tab switch. */
+  static recordBenchDeletion(
+    stores: DocumentStore[],
+    operation: HistoryOperation,
+    deletion: NonNullable<HistoryRecord["deletion"]>,
+  ): void {
+    const newest = stores.reduce((a, b) => (a.nextId > b.nextId ? a : b));
+    const entry = newest.entry(operation, "changed");
+    entry.state = "applied";
+    const record = { entry, deletion };
+    for (const store of stores) {
+      store.nextId = entry.id + 1;
+      store.supersede("deletion");
+      // Insert at the current history position, before any pending local Redo.
+      const local = store.records.filter((item) => !item.navigation);
+      const pending = local.filter((item) => item.entry.state === "undone");
+      store.records = local.filter((item) => item.entry.state !== "undone").concat(record, pending);
+    }
+  }
+  /** New and restored benches must also participate in branching drawing-wide Redo. */
+  inheritBenchDeletions(from: DocumentStore): void {
+    for (const record of from.records)
+      if (record.deletion && record.entry.id >= this.nextId) this.records.push(record);
+    this.nextId = Math.max(this.nextId, from.nextId);
+  }
   selection = emptySelection();
   restoredNavigation?: HistoryNavigation;
   restoredOperation?: HistoryOperation;
@@ -72,7 +98,7 @@ export class DocumentStore {
       }
       if (JSON.stringify(next) === JSON.stringify(this.selection)) continue;
       this.expireNavigation();
-      this.supersede(false);
+      this.supersede("selection");
       const after = structuredClone(next);
       this.records.push({
         entry: {
@@ -115,10 +141,13 @@ export class DocumentStore {
     });
     this.selection = structuredClone(after.selection);
   }
-  private supersede(geometry = true): void {
+  private supersede(scope: "selection" | "deletion" | "all" = "all"): void {
     for (const record of this.records) {
-      if (record.entry.state !== "undone" || (!geometry && record.change)) continue;
+      if (record.entry.state !== "undone") continue;
+      if (scope === "selection" && (record.change || record.deletion)) continue;
+      if (scope === "deletion" && !record.deletion) continue;
       record.entry.state = "superseded";
+      delete record.deletion;
       delete record.navigation;
       delete record.change;
       delete record.preview;
@@ -130,12 +159,13 @@ export class DocumentStore {
     return this.accepted;
   }
   get history(): OperationHistoryEntry[] {
-    return structuredClone(this.records.map((record) => record.entry));
+    // Diagnostics keep the order of attempts even when Redo crosses a tab deletion.
+    return structuredClone(this.records.map((record) => record.entry).sort((a, b) => a.id - b.id));
   }
   private get latestChange(): HistoryRecord | undefined {
     return [...this.records]
       .reverse()
-      .find((record) => record.change && record.entry.state === "applied");
+      .find((record) => (record.change || record.deletion) && record.entry.state === "applied");
   }
   get reopenOperation() {
     const record = this.latestChange;
@@ -207,6 +237,7 @@ export class DocumentStore {
   undo(): void {
     const record = [...this.records].reverse().find((record) => record.entry.state === "applied");
     if (record?.change) this.checkLinks(record.change.before);
+    record?.deletion?.undo();
     this.restoredNavigation = undefined;
     this.restoredOperation = undefined;
     if (!record?.navigation) this.expireNavigation();
@@ -226,6 +257,7 @@ export class DocumentStore {
       ) ??
       this.records.find((record) => record.entry.state === "undone");
     if (record?.change) this.checkLinks(record.change.after);
+    record?.deletion?.redo();
     this.restoredNavigation = undefined;
     this.restoredOperation = undefined;
     if (!record?.navigation) this.expireNavigation();

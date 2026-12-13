@@ -137,7 +137,12 @@ export class DocumentSession {
       };
     } else {
       this.clearPreview();
-      this.store[direction]();
+      const previous = this.store;
+      previous[direction]();
+      if (previous !== this.store) {
+        this.store.restoredOperation = previous.restoredOperation;
+        this.store.restoredNavigation = undefined;
+      }
     }
   }
 }
