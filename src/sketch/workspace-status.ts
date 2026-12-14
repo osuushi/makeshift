@@ -1,5 +1,6 @@
 import { activeTransformTool } from "../model/transform-layers.js";
 import type { SketchEditor } from "./editor.js";
+import { sketchSnapStep } from "./snapping.js";
 
 /** Sketch and modeling hints share the same document and interaction status. */
 export function installWorkspaceStatus(
@@ -58,6 +59,10 @@ export function installWorkspaceStatus(
         : editor.world.active
           ? "Sketching"
           : "Modeling";
+    const spacing =
+      editor.fineGrid && editor.gridSnap
+        ? Number(sketchSnapStep(editor).toPrecision(12))
+        : editor.world.spacing;
     text.textContent =
       editor.message ||
       (editor.store.slow
@@ -66,11 +71,11 @@ export function installWorkspaceStatus(
           : "Calculating geometry…"
         : "") ||
       (editor.world.active && editor.tool === "pen"
-        ? `Pen · ${editor.world.spacing} mm grid ${editor.gridSnap ? "on" : "off"} · click corners / drag smooth · Shift 45° / bypass snaps · Option / Alt corner · Enter finish`
+        ? `Pen · ${spacing} mm grid ${editor.gridSnap ? "on" : "off"} · click corners / drag smooth · Shift 45° / bypass snaps · Option / Alt corner · Enter finish`
         : "") ||
       editor.notice ||
       (editor.world.active
-        ? `${editor.store.profileEdit ? "Profile" : `${editor.world.active} sketch`} · ${editor.world.spacing} mm grid · ${editor.tool === "trim" ? "Trim · click a span · Option-drag to brush" : (editor.snap?.label ?? (editor.moveMode ? transformHint(editor) : "Space for fine grid · Shift bypasses geometry snaps · Option / Alt draws/resizes about center"))}`
+        ? `${editor.store.profileEdit ? "Profile" : `${editor.world.active} sketch`} · ${spacing} mm grid · ${editor.tool === "trim" ? "Trim · click a span · Option-drag to brush" : (editor.snap?.label ?? (editor.moveMode ? transformHint(editor) : "Space for fine grid · Shift bypasses geometry snaps · Option / Alt draws/resizes about center"))}`
         : editor.modeling.targets.length
           ? `${editor.modeling.targets.length} ${editor.modeling.targets.every((t) => t.kind === "body") ? "body" : editor.modeling.targets.every((t) => t.kind === "edge") ? "edge" : editor.modeling.targets.every((t) => t.kind === "face") ? "face" : editor.modeling.targets.every((t) => t.kind === "sketch") ? "sketch" : editor.modeling.targets.every((t) => t.kind === "profile") ? "region" : "item"} selected${editor.modeling.targets.every((t) => t.kind === "body" || t.kind === "sketch") ? " · M to move · ⌘T to transform" : ""}`
           : editor.world.selectedPlane

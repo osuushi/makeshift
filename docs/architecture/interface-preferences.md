@@ -204,10 +204,13 @@ spacing exactly. Incommensurate settings show only the major grid rather than
 moving major lines. Equal grids also draw only major lines. Sketch placement and
 point sizing prefer a displayed major intersection within 2 CSS pixels of the
 destination, after feature snaps such as endpoints. Otherwise the grid step is
-the configured minor spacing, even when its lines are hidden. Hold Space to use only
-that logical grid, bypassing geometry and major corners. The initial point uses
-the state at press. Changing Space updates the live target even at rest. Shift bypasses
-geometry snaps and respects the grid toggle. Turning off Snap to grid disables both
+the configured minor spacing, even when its lines are hidden. Hold Space to snap
+in tenths of the configured minor spacing (0.05 mm by default), bypassing
+geometry and major corners. The indicator shows the temporary step. Grid
+lines, zoom and document settings stay unchanged. The initial point uses
+the state at press. Pressing or releasing Space updates the live target even
+at rest. Shift bypasses geometry snaps and respects the grid toggle.
+Turning off Snap to grid disables both
 major-corner attraction and rounding to the logical grid.
 With 0.5/10 mm settings,
 zoom can thin minor lines to 1, 2, 2.5, 5 or 10 mm; it never moves major lines to 10.5 mm.

@@ -9,7 +9,7 @@ import { type PenAnchor, penDirection, penHandles, penSegment } from "./pen-geom
 import { drawPen } from "./pen-preview.js";
 import type { Point } from "./planes.js";
 import { distance } from "./point-math.js";
-import { snapModifiers, snapped } from "./snapping.js";
+import { sketchSnapStep, snapModifiers, snapped } from "./snapping.js";
 
 type Press = {
   pointer: number;
@@ -88,7 +88,7 @@ export class PenControls {
     const placement = snapped(e, point, new Set(), snapModifiers(e, event));
     const constrained =
       event.shiftKey && this.last
-        ? penDirection(this.last.point, placement, e.gridSnap ? e.world.spacing : 0)
+        ? penDirection(this.last.point, placement, sketchSnapStep(e))
         : placement;
     if (event.shiftKey && this.last) e.snap = { ...constrained, label: "45°" };
     return {
@@ -185,7 +185,7 @@ export class PenControls {
       const raw = e.world.pointAt(s.plane, event.clientX, event.clientY);
       if (!raw) return;
       const handle = event.shiftKey
-        ? penDirection(p.anchor.point, raw, e.gridSnap ? e.world.spacing : 0)
+        ? penDirection(p.anchor.point, raw, sketchSnapStep(e))
         : snapped(e, raw, new Set(), snapModifiers(e, event));
       if (event.shiftKey) e.snap = { ...handle, label: "45°" };
       const shaped = penHandles(p.anchor, handle, event.altKey);

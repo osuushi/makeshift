@@ -15,6 +15,12 @@ export function snapModifiers(editor: SketchEditor, event: PointerEvent): SnapMo
   return { shiftKey: event.shiftKey, fineGrid: editor.fineGrid };
 }
 
+/** Keep the document grid and its display unchanged while refining placement. */
+export function sketchSnapStep(editor: SketchEditor, fineGrid = editor.fineGrid): number {
+  if (!editor.gridSnap) return 0;
+  return fineGrid ? editor.world.spacing / 10 : editor.world.spacing;
+}
+
 const majorCornerRadius = 2;
 
 function gridCorner(point: Point, step: number, origin: Point = { x: 0, y: 0 }): Point {
@@ -41,9 +47,9 @@ export function snapped(
   gridOrigin?: Point,
 ): Point {
   editor.snap = null;
-  const step = editor.world.spacing;
   const gridOnly = modifiers.fineGrid;
-  const logical = editor.gridSnap ? gridCorner(point, step, gridOrigin) : point;
+  const step = sketchSnapStep(editor, gridOnly);
+  const logical = step ? gridCorner(point, step, gridOrigin) : point;
   const major = editor.gridSnap && !gridOnly && !gridOrigin ? majorCorner(editor, point) : null;
   if (gridOnly || modifiers.shiftKey) {
     const target = major ?? logical;

@@ -2,6 +2,7 @@ import type { Drag } from "./drag-state.js";
 import type { SketchEditor } from "./editor.js";
 import { onModelKeydown } from "./model-keys.js";
 import { fineGridChanges } from "./modifier-pointer.js";
+import { sketchSnapStep } from "./snapping.js";
 
 type Mode = Drag["mode"] | undefined;
 type Held = Pick<KeyboardEvent, "altKey" | "shiftKey" | "ctrlKey" | "metaKey">;
@@ -46,7 +47,9 @@ function hints(editor: SketchEditor, mode: Mode, held: Held, mac: boolean) {
   if (held.shiftKey) items.push(["Shift", orbit ? "" : shiftHint(editor, mode)]);
   if (editor.fineGrid) {
     const active = !orbit && mode !== "rotate" && mode !== "box";
-    items.push(["Space", active ? (editor.gridSnap ? "Fine grid" : "Free") : ""]);
+    const step = sketchSnapStep(editor);
+    const hint = step ? `Fine grid · ${Number(step.toPrecision(12))} mm` : "Free";
+    items.push(["Space", active ? hint : ""]);
   }
   return items;
 }

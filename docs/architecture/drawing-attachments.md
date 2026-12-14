@@ -39,7 +39,8 @@ of a displayed major corner, the corner wins over offset edge intersections and
 alignment guides. An edge snap exactly at that corner can still attach. Endpoint,
 midpoint, center and curve-intersection feature snaps retain their priority. With
 grid disabled, edges offer continuous placement. Shift bypasses geometry while
-retaining the grid setting. Hold Space to use the configured minor grid alone.
+retaining the grid setting. Hold Space to bypass geometry and major corners,
+using one tenth of the configured minor spacing or free placement with grid off.
 
 Grid/edge intersections are placement candidates, not new geometry or grid
 constraints. An unambiguous sketch edge still receives the ordinary drawing
