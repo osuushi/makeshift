@@ -6,7 +6,7 @@ import { GestureSolve } from "./gesture-solve.js";
 import { replayPointerModifiers } from "./modifier-pointer.js";
 import { penDirection } from "./pen-geometry.js";
 import { distance } from "./point-math.js";
-import { sketchSnapStep, snapModifiers, snapped } from "./snapping.js";
+import { snapModifiers, snapped } from "./snapping.js";
 
 const ns = "http://www.w3.org/2000/svg";
 type Handle = { curve: Bezier; key: "c1" | "c2" };
@@ -81,7 +81,7 @@ export class BezierControls {
     if (!p) return;
     const anchor = s.key === "c1" ? s.curve.a : s.curve.b;
     const point = event.shiftKey
-      ? penDirection(anchor, p, sketchSnapStep(e))
+      ? penDirection(anchor, p, e.gridSnap ? e.world.spacing : 0)
       : snapped(e, p, new Set([s.curve.id]), snapModifiers(e, event));
     if (event.shiftKey) e.snap = { ...point, label: "45°" };
     const end = s.key === "c1" ? "a" : "b";

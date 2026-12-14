@@ -1,8 +1,7 @@
 import type { Drag } from "./drag-state.js";
 import type { SketchEditor } from "./editor.js";
 import { onModelKeydown } from "./model-keys.js";
-import { fineGridChanges } from "./modifier-pointer.js";
-import { sketchSnapStep } from "./snapping.js";
+import { gridOverrideChanges } from "./modifier-pointer.js";
 
 type Mode = Drag["mode"] | undefined;
 type Held = Pick<KeyboardEvent, "altKey" | "shiftKey" | "ctrlKey" | "metaKey">;
@@ -45,11 +44,9 @@ function hints(editor: SketchEditor, mode: Mode, held: Held, mac: boolean) {
     items.push(["Ctrl", !mode && editor.tool === "select" && !orbit ? "Toggle selection" : ""]);
   if (held.altKey) items.push([mac ? "Option" : "Alt", orbit ? "Roll" : optionHint(editor, mode)]);
   if (held.shiftKey) items.push(["Shift", orbit ? "" : shiftHint(editor, mode)]);
-  if (editor.fineGrid) {
-    const active = !orbit && mode !== "rotate" && mode !== "box";
-    const step = sketchSnapStep(editor);
-    const hint = step ? `Fine grid · ${Number(step.toPrecision(12))} mm` : "Free";
-    items.push(["Space", active ? hint : ""]);
+  if (editor.gridOnly) {
+    const active = !orbit && mode !== "rotate" && mode !== "box" && mode !== "move";
+    items.push(["Space", active ? (editor.gridSnap ? "Minor grid only" : "Free") : ""]);
   }
   return items;
 }
@@ -67,7 +64,7 @@ export function installModifierHints(
   let held = released;
   let previous = "";
   const render = () => {
-    if (held === released && !editor.fineGrid && !previous) return;
+    if (held === released && !editor.gridOnly && !previous) return;
     const items = hints(editor, dragMode(), held, mac);
     const signature = items.join("|");
     if (previous === signature) return;
@@ -99,13 +96,13 @@ function trackKeys(editor: SketchEditor, signal: AbortSignal, show: (held: Held)
   let tracking = false;
   const space = (event: KeyboardEvent) => event.code === "Space" || event.key === " ";
   const update = ({ altKey, shiftKey, metaKey, ctrlKey }: KeyboardEvent) => {
-    tracking = altKey || shiftKey || metaKey || ctrlKey || editor.fineGrid;
+    tracking = altKey || shiftKey || metaKey || ctrlKey || editor.gridOnly;
     show(tracking ? { altKey, shiftKey, metaKey, ctrlKey } : released);
   };
   onModelKeydown((event) => {
     if (event.defaultPrevented || event.isComposing) return;
     if (event.repeat) {
-      if (editor.fineGrid && space(event)) event.preventDefault();
+      if (editor.gridOnly && space(event)) event.preventDefault();
       return;
     }
     if (
@@ -119,8 +116,8 @@ function trackKeys(editor: SketchEditor, signal: AbortSignal, show: (held: Held)
       const kind = editor.interactions.current?.kind;
       if (kind && !["pointer", "bezier", "pen"].includes(kind)) return;
       event.preventDefault();
-      editor.fineGrid = true;
-      fineGridChanges.add(event);
+      editor.gridOnly = true;
+      gridOverrideChanges.add(event);
     } else if (!["Shift", "Alt", "Meta", "Control"].includes(event.key)) return;
     update(event);
   }, options);
@@ -128,9 +125,9 @@ function trackKeys(editor: SketchEditor, signal: AbortSignal, show: (held: Held)
     "keyup",
     (event) => {
       if (!tracking) return;
-      if (space(event) && editor.fineGrid) {
-        editor.fineGrid = false;
-        fineGridChanges.add(event);
+      if (space(event) && editor.gridOnly) {
+        editor.gridOnly = false;
+        gridOverrideChanges.add(event);
       } else if (!["Shift", "Alt", "Meta", "Control"].includes(event.key)) return;
       update(event);
     },
@@ -140,8 +137,8 @@ function trackKeys(editor: SketchEditor, signal: AbortSignal, show: (held: Held)
     "blur",
     () => {
       tracking = false;
-      editor.fineGrid = false;
-      if (editor.snap?.label === "Fine grid") {
+      if (editor.gridOnly) {
+        editor.gridOnly = false;
         editor.snap = null;
         editor.world.requestDraw();
       }

@@ -11,7 +11,7 @@ import type { SketchEditor } from "./editor.js";
 import { hoverPointer } from "./gesture-hover.js";
 import { GestureSolve } from "./gesture-solve.js";
 import { installModifierHints } from "./modifier-hints.js";
-import { fineGridChanges } from "./modifier-pointer.js";
+import { gridOverrideChanges } from "./modifier-pointer.js";
 import type { DragQuantityEdit } from "./numeric-edit.js";
 import { highlightWidget } from "./numeric-focus.js";
 import { distance } from "./point-math.js";
@@ -173,7 +173,7 @@ export class PointerGestures implements DragQuantityEdit {
     editor.refresh();
   };
   private modifiers = (event: KeyboardEvent): void => {
-    if (!fineGridChanges.has(event) && !["Alt", "Shift"].includes(event.key)) return;
+    if (!gridOverrideChanges.has(event) && !["Alt", "Shift"].includes(event.key)) return;
     if (!this.editor.pointer) return;
     const pointer = this.editor.pointer;
     this.move(

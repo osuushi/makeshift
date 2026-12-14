@@ -52,27 +52,30 @@ test("sketch snapping prefers rendered major intersections within a circular CSS
   const editor = state as unknown as SketchEditor;
   const excluded = new Set<string>();
   const near = { x: 21.1, y: -20.4 };
-  const ordinary = { shiftKey: false, fineGrid: false };
+  const ordinary = { shiftKey: false, gridOnly: false };
   assert.deepEqual(snapped(editor, near, excluded, ordinary), { x: 20, y: -20 });
-  const fine = { ...ordinary, fineGrid: true };
-  const nearFine = snapped(editor, near, excluded, fine);
-  assert.ok(Math.hypot(nearFine.x - near.x, nearFine.y - near.y) < 1e-10);
-  assert.equal(editor.snap?.label, "Fine grid");
+  assert.deepEqual(snapped(editor, near, excluded, { ...ordinary, gridOnly: true }), {
+    x: 21,
+    y: -20.5,
+  });
+  assert.equal(editor.snap?.label, "Grid");
+  // Production keeps the configured step even when the major override is held.
+  const between = { x: 3.24, y: -1.26 };
+  for (const gridOnly of [false, true]) {
+    assert.deepEqual(snapped(editor, between, excluded, { ...ordinary, gridOnly }), {
+      x: 3,
+      y: -1.5,
+    });
+  }
   // Each axis is within 2 CSS px, but the diagonal is outside the capture radius.
   const diagonal = { x: 21, y: -21 };
   assert.deepEqual(snapped(editor, diagonal, excluded, ordinary), diagonal);
   const hidden = { x: 10.5, y: -20 };
   assert.deepEqual(snapped(editor, hidden, excluded, ordinary), hidden);
-  // In empty space neither geometry nor major corners explain a changed snap.
-  const between = { x: 3.24, y: -1.26 };
-  assert.deepEqual(snapped(editor, between, excluded, ordinary), { x: 3, y: -1.5 });
-  assert.deepEqual(snapped(editor, between, excluded, fine), { x: 3.25, y: -1.25 });
-  state.world.spacing = 2.5;
-  assert.deepEqual(snapped(editor, { x: 3.13, y: 1.24 }, excluded, fine), { x: 3.25, y: 1.25 });
   state.gridSnap = false;
   const free = { x: 20.6, y: -20.6 };
   assert.deepEqual(snapped(editor, free, excluded, ordinary), free);
-  assert.deepEqual(snapped(editor, free, excluded, { shiftKey: true, fineGrid: true }), free);
+  assert.deepEqual(snapped(editor, free, excluded, { shiftKey: true, gridOnly: true }), free);
   assert.equal(editor.snap, null);
 });
 

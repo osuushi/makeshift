@@ -24,7 +24,7 @@ import {
 } from "./rectangle-edit.js";
 import { snapRotation } from "./rotation-snap.js";
 import { transformSelected } from "./selection-transform.js";
-import { sketchSnapStep, snapped } from "./snapping.js";
+import { snapped } from "./snapping.js";
 import { axisQuantity, translatedPoint } from "./transform-handles.js";
 
 export function rotatedPoint(point: Point, pivot: Point, angle: number): Point {
@@ -158,7 +158,7 @@ function bowDrag(editor: SketchEditor, drag: Drag, point: Point): Sketch {
         ? (editFilletRadius(
             candidate,
             curve,
-            filletRadiusAt(corner, point, sketchSnapStep(editor, drag.modifiers.fineGrid)),
+            filletRadiusAt(corner, point, editor.gridSnap ? editor.world.spacing : 0),
           ) ?? candidate)
         : replaceBow(candidate, bowThrough(curve, target));
     if (corner && drag.quantities.radius === undefined) validateNumeric(candidate);
@@ -189,19 +189,18 @@ function resizeDrag(editor: SketchEditor, drag: Drag, point: Point): Sketch {
   if (drag.circle) {
     const circle = candidate.curves.find((curve) => curve.id === drag.circle);
     if (circle?.kind === "circle") {
-      const label = editor.snap?.label;
-      const gridOnly = label === "Grid" || label === "Fine grid";
+      const gridOnly = editor.snap?.label === "Grid";
       const radialTarget = gridOnly ? desired : target;
       const delta = subtract(radialTarget, circle.center);
       editor.circleAngle = Math.atan2(delta.y, delta.x);
       if (drag.quantities.radius === undefined) {
         let radius = Math.hypot(delta.x, delta.y);
         if (gridOnly) {
-          const step = sketchSnapStep(editor, drag.modifiers.fineGrid);
+          const step = editor.world.spacing;
           radius = Math.round(radius / step) * step;
           editor.snap = {
             ...circlePoint({ ...circle, radius }, editor.circleAngle),
-            label,
+            label: "Grid",
           };
         }
         candidate = circleRadius(candidate, circle.id, radius);

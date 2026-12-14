@@ -9,16 +9,10 @@ import type { Point } from "./planes.js";
 import { distance } from "./point-math.js";
 import { rectangleFrame } from "./rectangle-edit.js";
 
-export type SnapModifiers = { shiftKey: boolean; fineGrid: boolean };
+export type SnapModifiers = { shiftKey: boolean; gridOnly: boolean };
 
 export function snapModifiers(editor: SketchEditor, event: PointerEvent): SnapModifiers {
-  return { shiftKey: event.shiftKey, fineGrid: editor.fineGrid };
-}
-
-/** Keep the document grid and its display unchanged while refining placement. */
-export function sketchSnapStep(editor: SketchEditor, fineGrid = editor.fineGrid): number {
-  if (!editor.gridSnap) return 0;
-  return fineGrid ? editor.world.spacing / 10 : editor.world.spacing;
+  return { shiftKey: event.shiftKey, gridOnly: editor.gridOnly };
 }
 
 const majorCornerRadius = 2;
@@ -47,14 +41,13 @@ export function snapped(
   gridOrigin?: Point,
 ): Point {
   editor.snap = null;
-  const gridOnly = modifiers.fineGrid;
-  const step = sketchSnapStep(editor, gridOnly);
-  const logical = step ? gridCorner(point, step, gridOrigin) : point;
+  const step = editor.world.spacing;
+  const gridOnly = modifiers.gridOnly && !gridOrigin;
+  const logical = editor.gridSnap ? gridCorner(point, step, gridOrigin) : point;
   const major = editor.gridSnap && !gridOnly && !gridOrigin ? majorCorner(editor, point) : null;
   if (gridOnly || modifiers.shiftKey) {
     const target = major ?? logical;
-    if (editor.gridSnap)
-      editor.snap = { ...target, label: gridOnly ? "Fine grid" : major ? "Major grid" : "Grid" };
+    if (editor.gridSnap) editor.snap = { ...target, label: major ? "Major grid" : "Grid" };
     return target;
   }
   return snapWithGeometry(editor, point, exclude, logical, major);

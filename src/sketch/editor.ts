@@ -73,7 +73,7 @@ export class SketchEditor {
   pointMenu: PointMenu | null = null;
   pointHover: Hit | null = null;
   constraintHover: string | null = null;
-  fineGrid = false;
+  gridOnly = false;
   get gridSnap(): boolean {
     return this.store.data.sketchGrid?.snap ?? true;
   }

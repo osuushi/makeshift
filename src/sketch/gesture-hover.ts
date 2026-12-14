@@ -18,7 +18,7 @@ export function hoverPointer(
     snapped(editor, point, new Set(), snapModifiers(editor, event));
   else editor.snap = null;
   canvas.style.cursor =
-    editor.placingPivot || editor.creationArmed || (editor.fineGrid && editor.tool !== "select")
+    editor.placingPivot || editor.creationArmed || (editor.gridOnly && editor.tool !== "select")
       ? "crosshair"
       : editor.hover?.kind === "rotate"
         ? "grab"

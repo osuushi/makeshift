@@ -185,7 +185,7 @@ function configureInitialDrag(editor: SketchEditor, drag: Drag, event: PointerEv
     hit &&
     !drag.additive &&
     (editor.tool === "select" ||
-      (selected && !editor.creationArmed && !drag.startModifiers.fineGrid))
+      (selected && !editor.creationArmed && !drag.startModifiers.gridOnly))
   ) {
     selectHit(editor, hit, event);
     configureEdit(editor, drag, hit);

@@ -132,7 +132,7 @@ export function installWorkspaceSync(editor: SketchEditor): void {
     if (previous === key) return;
     previous = key;
     if (!world.workspace) {
-      editor.fineGrid = false;
+      editor.gridOnly = false;
       if (editor.interactions.current?.kind === "pen") editor.interactions.requestCancel();
       editor.tool = "select";
       editor.creationArmed = false;

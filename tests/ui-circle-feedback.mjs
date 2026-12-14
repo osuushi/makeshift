@@ -44,17 +44,6 @@ export async function circleGridRoute(page) {
   await page.keyboard.press("c");
   const start = await at(page, 0, 0);
   const end = await at(page, 13, 5);
-  // The indicator used to change while the stationary snap cue stayed on the
-  // same minor grid. Exercise key dispatch before the first pointer press.
-  const between = await at(page, 3.2, 2.2);
-  await page.mouse.move(between.x, between.y);
-  const ordinary = (await inspect(page)).snap;
-  pointEquals(ordinary, [3, 2]);
-  await page.keyboard.down("Space");
-  const fine = (await inspect(page)).snap;
-  pointEquals(fine, [3.2, 2.2]);
-  await page.keyboard.up("Space");
-  assert.deepEqual((await inspect(page)).snap, ordinary);
   await page.mouse.move(start.x, start.y);
   await page.mouse.down();
   await page.mouse.move(end.x, end.y, { steps: 5 });
@@ -68,7 +57,8 @@ export async function circleGridRoute(page) {
   await page.mouse.move(corner.x, corner.y);
   await checkCircleDrag(page, "Major grid", Math.hypot(10, 10));
   await page.keyboard.down("Space");
-  await checkCircleDrag(page, "Fine grid", 14.15);
+  await checkCircleDrag(page, "Grid", 14);
+  assert.match(await page.locator(".modifier-hints").innerText(), /Minor grid only/);
   const keys = page.locator(".modifier-hints kbd");
   await page.keyboard.down("Shift");
   assert.deepEqual(await keys.allTextContents(), ["Shift", "Space"]);
