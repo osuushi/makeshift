@@ -68,10 +68,10 @@ play/pause, decoding every video, and responsive widths. It uploads generated
 media and gallery screenshots for inspection. This explicitly requested demo
 contract is separate from the compact application smoke/regression lanes.
 
-Both desktop and web release workflows regenerate the demos before publication.
-Desktop uses the release source with native geometry; web uses the just-built
-static WASM app (`npm run demos:record -- --web`). Release failures block
-publication. `npm run demos:package -- DESTINATION` validates the complete
+After a merge into `main` passes Check, [Release all](../docs/releases.md#release-everything-from-github)
+starts the web and macOS releases. The web release regenerates the demos with the
+just-built static WASM app (`npm run demos:record -- --web`). Demo failures block
+web publication. `npm run demos:package -- DESTINATION` validates the complete
 manifest against a clean HEAD and emits `Makeshift-website.tar.gz` plus
 `website-demos.json`. The web release then deploys the verified videos, posters and manifest to
 `makeshift-site:gh-pages`, preserving the landing repository's copy, download link,
@@ -79,7 +79,7 @@ styles and domain configuration. Configure `SITE_PAGES_REPOSITORY` and a dedicat
 write-only-to-that-repository `SITE_PAGES_DEPLOY_KEY` in the application repository.
 Both web and landing deployment credentials are checked before building. A failed
 deployment fails the release workflow; published release assets remain available.
-The macOS workflow includes the website bundle but does not deploy it.
+The macOS release proceeds independently and excludes the website bundle.
 
 The gallery advances when a clip finishes, offers explicit selection and pause,
 pauses outside the viewport/background tabs, and starts paused under reduced

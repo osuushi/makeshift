@@ -103,14 +103,18 @@ WASM-exception calculator. It is not enabled in ordinary web builds.
 
 The deployment repository is the minimal public
 [`osuushi/makeshift-web`](https://github.com/osuushi/makeshift-web) repo. Enable Pages with **Deploy from a branch**, branch
-`gh-pages`, directory `/`. The main Makeshift repository owns the manual
-**Release web mode** workflow; it only releases from `main`.
+`gh-pages`, directory `/`. After a PR merges into `main` and passes Check,
+[Release all](releases.md#release-everything-from-github) automatically runs
+**Release web mode** alongside the macOS release. The web workflow also accepts
+manual runs from `main`.
 
 Configure the main repo with:
 
 - Repository variable `WEB_PAGES_REPOSITORY`: `owner/deployment-repo`.
 - Secret `WEB_PAGES_DEPLOY_KEY`: a dedicated SSH private deploy key. Add its public
   key to the deployment repo with write access. Do not use a personal SSH key.
+- Set `SITE_PAGES_REPOSITORY` and its own `SITE_PAGES_DEPLOY_KEY` for the
+  [landing-page demos](../website/README.md#ci-and-releases).
 - Optional protection rules on the `web-release` environment.
 
 The workflow installs the pinned compiler, caches build inputs, builds the static

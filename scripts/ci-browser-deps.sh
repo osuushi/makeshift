@@ -2,9 +2,10 @@
 set -euo pipefail
 
 case "${1:-}" in
-  chromium|webkit) browser="$1" ;;
-  electron) browser=chromium ;;
-  *) echo 'Choose chromium, webkit or electron' >&2; exit 1 ;;
+  chromium|webkit) browsers=("$1") ;;
+  electron) browsers=(chromium) ;;
+  web) browsers=(chromium webkit) ;;
+  *) echo 'Choose chromium, webkit, electron or web' >&2; exit 1 ;;
 esac
 
 # A stalled runner mirror must not consume the entire UI job's time budget.
@@ -15,6 +16,15 @@ Acquire::https::Timeout "30";
 Acquire::Retries "2";
 APT
 
+# Browser libraries and ffmpeg come from Ubuntu. An unrelated 403 from the
+# hosted image's Microsoft feed otherwise aborts Playwright's apt-get update.
+if [[ "${RUNNER_ENVIRONMENT:-}" == github-hosted && -f /etc/apt/sources.list.d/ubuntu.sources ]]; then
+  sudo tee -a /etc/apt/apt.conf.d/99makeshift-ci-network >/dev/null <<'APT'
+Dir::Etc::sourcelist "/etc/apt/sources.list.d/ubuntu.sources";
+Dir::Etc::sourceparts "-";
+APT
+fi
+
 # Regional runner mirrors can trickle bytes without hitting apt's idle timeout.
 # Use HTTPS directly: HTTP retries can exhaust the bounded installation budget.
 if [[ -f /etc/apt/apt-mirrors.txt ]]; then
@@ -22,4 +32,4 @@ if [[ -f /etc/apt/apt-mirrors.txt ]]; then
 fi
 
 # Keep Playwright's platform-specific dependency list authoritative.
-npx --no-install playwright install-deps "$browser"
+npx --no-install playwright install-deps "${browsers[@]}"
