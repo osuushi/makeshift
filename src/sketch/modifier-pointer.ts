@@ -1,9 +1,12 @@
+/** Only Space events owned by the sketch should refresh a stationary pointer. */
+export const fineGridChanges = new WeakSet<KeyboardEvent>();
+
 /** Re-evaluate a geometry pointer when its modifier changes at rest. */
 export function replayPointerModifiers(
   signal: AbortSignal,
   active: (pointer: PointerEvent) => boolean,
   move: (event: PointerEvent) => void,
-  includeMeta = false,
+  includeFineGrid = false,
 ): void {
   let last: PointerEvent | null = null;
   const options = { signal, capture: true };
@@ -14,7 +17,8 @@ export function replayPointerModifiers(
   window.addEventListener("pointermove", remember, options);
   const update = (event: KeyboardEvent) => {
     if (!last || !active(last)) return;
-    if (!(includeMeta && event.key === "Meta") && !["Shift", "Alt"].includes(event.key)) return;
+    if (!(includeFineGrid && fineGridChanges.has(event)) && !["Shift", "Alt"].includes(event.key))
+      return;
     move(
       new PointerEvent("pointermove", {
         pointerId: last.pointerId,

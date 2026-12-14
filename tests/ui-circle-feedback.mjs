@@ -56,9 +56,14 @@ export async function circleGridRoute(page) {
   const corner = await at(page, 10, 10);
   await page.mouse.move(corner.x, corner.y);
   await checkCircleDrag(page, "Major grid", Math.hypot(10, 10));
-  await page.keyboard.down("Meta");
-  await checkCircleDrag(page, "Grid", 14);
-  await page.keyboard.up("Meta");
+  await page.keyboard.down("Space");
+  await checkCircleDrag(page, "Fine grid", 14);
+  const keys = page.locator(".modifier-hints kbd");
+  await page.keyboard.down("Shift");
+  assert.deepEqual(await keys.allTextContents(), ["Shift", "Space"]);
+  await page.keyboard.up("Shift");
+  await page.keyboard.up("Space");
+  assert.equal(await keys.count(), 0);
   await checkCircleDrag(page, "Major grid", Math.hypot(10, 10));
   await page.mouse.move(end.x, end.y);
   await page.mouse.up();

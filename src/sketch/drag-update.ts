@@ -189,7 +189,8 @@ function resizeDrag(editor: SketchEditor, drag: Drag, point: Point): Sketch {
   if (drag.circle) {
     const circle = candidate.curves.find((curve) => curve.id === drag.circle);
     if (circle?.kind === "circle") {
-      const gridOnly = editor.snap?.label === "Grid";
+      const label = editor.snap?.label;
+      const gridOnly = label === "Grid" || label === "Fine grid";
       const radialTarget = gridOnly ? desired : target;
       const delta = subtract(radialTarget, circle.center);
       editor.circleAngle = Math.atan2(delta.y, delta.x);
@@ -200,7 +201,7 @@ function resizeDrag(editor: SketchEditor, drag: Drag, point: Point): Sketch {
           radius = Math.round(radius / step) * step;
           editor.snap = {
             ...circlePoint({ ...circle, radius }, editor.circleAngle),
-            label: "Grid",
+            label,
           };
         }
         candidate = circleRadius(candidate, circle.id, radius);

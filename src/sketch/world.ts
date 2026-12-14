@@ -73,7 +73,6 @@ export class World {
   visibleMajorSpacing = 10;
   sketchGrid: () => import("./grid-settings.js").SketchGrid | undefined = () => undefined;
   canNavigate = () => true;
-  usesCommandForDrawing = () => false;
   canExitWorkspace = () => true;
   transformBoxContains: ((x: number, y: number) => boolean) | null = null;
   canEnterSketch = () => true;

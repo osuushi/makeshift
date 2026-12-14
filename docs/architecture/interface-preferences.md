@@ -204,8 +204,9 @@ spacing exactly. Incommensurate settings show only the major grid rather than
 moving major lines. Equal grids also draw only major lines. Sketch placement and
 point sizing prefer a displayed major intersection within 2 CSS pixels of the
 destination, after feature snaps such as endpoints. Otherwise the grid step is
-the configured minor spacing, even when its lines are hidden. Command uses only
-that logical grid during drawing and during a held sizing drag. Shift bypasses
+the configured minor spacing, even when its lines are hidden. Hold Space to use only
+that logical grid, bypassing geometry and major corners. The initial point uses
+the state at press. Changing Space updates the live target even at rest. Shift bypasses
 geometry snaps and respects the grid toggle. Turning off Snap to grid disables both
 major-corner attraction and rounding to the logical grid.
 With 0.5/10 mm settings,
