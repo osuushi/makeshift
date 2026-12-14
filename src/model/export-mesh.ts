@@ -1,11 +1,12 @@
 import type { BodyGeometry } from "./body.js";
 import { facetArea } from "./collinear-facets.js";
 import { stitchBoundaryJunctions } from "./mesh-boundary-junctions.js";
+import { separatePinchedEdges } from "./mesh-pinched-edges.js";
 
 export interface ExportMesh {
   vertices: number[][];
   triangles: number[][];
-  /** Optional bound on additional numeric error when packing a Boolean result for export. */
+  /** Optional bound on additional numeric error when packing for export. */
   precision?: number;
 }
 
@@ -15,9 +16,9 @@ export function exportMesh(body: BodyGeometry): ExportMesh {
   const vertices: number[][] = [],
     triangles: number[][] = [];
   const buckets = new Map<string, number[]>();
-  const vertex = (point: number[]): number => {
+  const cellFor = (point: number[]) => point.map((value) => Math.floor(value / tolerance));
+  const lookup = (point: number[], cell = cellFor(point)): number | undefined => {
     if (!point.every(Number.isFinite)) throw new Error("Mesh contains invalid coordinates");
-    const cell = point.map((value) => Math.floor(value / tolerance));
     for (let x = -1; x <= 1; x++)
       for (let y = -1; y <= 1; y++)
         for (let z = -1; z <= 1; z++) {
@@ -29,6 +30,12 @@ export function exportMesh(body: BodyGeometry): ExportMesh {
               return index;
           }
         }
+    return undefined;
+  };
+  const vertex = (point: number[]): number => {
+    const cell = cellFor(point);
+    const existing = lookup(point, cell);
+    if (existing !== undefined) return existing;
     const index = vertices.length,
       key = cell.join(",");
     vertices.push(point);
@@ -56,10 +63,10 @@ export function exportMesh(body: BodyGeometry): ExportMesh {
     validateMesh(mesh);
     return mesh;
   } catch (error) {
-    const stitched = stitchBoundaryJunctions(mesh);
-    if (stitched === mesh) throw error;
-    validateMesh(stitched);
-    return stitched;
+    const repaired = separatePinchedEdges(stitchBoundaryJunctions(mesh), body, lookup);
+    if (repaired === mesh) throw error;
+    validateMesh(repaired);
+    return repaired;
   }
 }
 
