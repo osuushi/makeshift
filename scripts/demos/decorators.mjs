@@ -85,5 +85,8 @@ export async function knurling(page, c, a) {
   assert.equal(state.document.decorators[0].definition, "freac.knurling");
   assert.equal(state.document.decorators[0].settings.preset, "fine");
   assert.deepEqual(state.document.bodies, original);
-  await a.hover([0, 0, 0], 0.2);
+  // Leave the pane over empty canvas in the fixed 960×640 recording.
+  // This pointer move needs no second camera-idle wait or world projection.
+  await page.mouse.move(320, 480);
+  await c.hold(0.2);
 }
