@@ -33,7 +33,7 @@ export function documentView(
   const { store, candidate, pendingOperation } = session;
   const { profile: _profile, ...reopenedPreview } = session.reopenedPreview ?? {};
   return {
-    ...linkedView(session.benches),
+    ...linkedView(session.benches, decorators),
     activeBench: session.benches.active,
     benchTabs: session.benches.tabs,
     data: store.data,

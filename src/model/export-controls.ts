@@ -1,7 +1,7 @@
-import type { SketchDocument } from "../sketch/document.js";
 import type { SketchEditor } from "../sketch/editor.js";
 import { idleReason, toolCatalog } from "../tools/catalog.js";
 import type { ExportMesh } from "./export-mesh.js";
+import { decoratedBodyIds, type ExportSnapshot } from "./export-snapshot.js";
 import type { ExportFormat } from "./mesh-export.js";
 import { type NativeExportBridge, nativeExportClient } from "./native-export-client.js";
 import { resolvePlacements } from "./smart-object.js";
@@ -30,15 +30,19 @@ class ExportSession {
       (body) => editor.bodiesVisible && editor.visibility.visible(body.id),
     );
   }
-  get visibleSmartSolids(): string[] {
+  get visibleSmartSolids() {
     const { store, visibility, bodiesVisible } = this.editor;
-    if (!bodiesVisible || !store.data.smartObjects?.length) return [];
+    if (!bodiesVisible || !store.data.smartObjects?.length) return { ids: [], decorated: false };
     const display = new Map(store.linkedBenches?.map(({ id, display }) => [id, display]));
     const roots = store.data.smartObjects.filter(({ id }) => visibility.visible(id));
     const solids = new Set<string>();
-    for (const item of resolvePlacements(roots, (id) => display.get(id)))
-      if (display.get(item.source)?.bodies?.length) solids.add(item.root);
-    return [...solids];
+    let decorated = false;
+    for (const item of resolvePlacements(roots, (id) => display.get(id))) {
+      const source = display.get(item.source);
+      if (source?.bodies?.length) solids.add(item.root);
+      if (source?.decorators?.length) decorated = true;
+    }
+    return { ids: [...solids], decorated };
   }
   get busy() {
     return !!this.job;
@@ -68,7 +72,7 @@ class ExportSession {
   async run(extension: FileExportFormat) {
     const editor = this.editor;
     const bodyIds = this.visibleBodies.map((body) => body.id);
-    const linked = this.visibleSmartSolids;
+    const { ids: linked, decorated: linkedDecorated } = this.visibleSmartSolids;
     if (
       editor.blocked ||
       editor.interactions.current ||
@@ -90,7 +94,7 @@ class ExportSession {
           instance.faces.some((face) => bodyIds.includes(face.body)),
         );
         let choice: "decorated" | "exact" | null = "exact";
-        if (decorated) {
+        if (decorated || linkedDecorated) {
           const prompt = stepExportChoice();
           current.dismiss = prompt.cancel;
           choice = await prompt.choice;
@@ -105,25 +109,29 @@ class ExportSession {
         }
       }
       const sources = editor.store.decoratorSources;
+      const linkedSources = new Map(
+        editor.store.linkedBenches?.map((b) => [b.id, b.decoratorSources ?? []] as const),
+      );
       const snapshot = await editor.store.exportGeometry(bodyIds, linked, exact);
       if (this.job !== current || current.cancelled) return;
       if (exact) return await this.writeStep(current, stepItems(snapshot.bodies ?? []));
-      const native = snapshot.decorators?.length ? await nativeExportClient() : undefined;
+      const native = decoratedBodyIds(snapshot).size ? await nativeExportClient() : undefined;
       if (this.job !== current || current.cancelled) return;
       current.native = native;
-      this.startWorker(current, snapshot, extension, sources);
+      this.startWorker(current, snapshot, extension, sources, linkedSources);
     } catch (error) {
       void this.finish(current, error instanceof Error ? error.message : String(error));
     }
   }
   private startWorker(
     current: ExportJob,
-    snapshot: SketchDocument,
+    snapshot: ExportSnapshot,
     extension: FileExportFormat,
     sources: SketchEditor["store"]["decoratorSources"],
+    linkedSources: ReadonlyMap<string, SketchEditor["store"]["decoratorSources"]>,
   ): void {
     const bodies = snapshot.bodies ?? [];
-    const decorated = new Set(snapshot.decorators?.flatMap((d) => d.faces.map((f) => f.body)));
+    const decorated = decoratedBodyIds(snapshot);
     const meshBodies = extension === "step" ? bodies.filter((b) => decorated.has(b.id)) : bodies;
     const worker = new Worker(new URL("./export-worker.ts", import.meta.url), { type: "module" });
     current.worker = worker;
@@ -164,6 +172,7 @@ class ExportSession {
       document: { ...snapshot, bodies: meshBodies },
       format: extension,
       sources,
+      linkedSources,
       native: !!current.native,
     });
     this.editor.notice = "Generating export mesh…";
@@ -220,7 +229,7 @@ export function exportControls(
         idleReason(editor) ??
         (session.busy
           ? "Exporting…"
-          : !(session.visibleBodies.length || session.visibleSmartSolids.length)
+          : !(session.visibleBodies.length || session.visibleSmartSolids.ids.length)
             ? "Create or show a solid body first"
             : null),
       run: () => {

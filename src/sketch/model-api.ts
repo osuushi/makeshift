@@ -131,7 +131,11 @@ export interface ModelView {
   activeBench?: string;
   editingBench?: string;
   inline?: readonly InlineLink[];
-  linkedBenches?: readonly { id: string; display: LinkedBench }[];
+  linkedBenches?: readonly {
+    id: string;
+    display: LinkedBench;
+    decoratorSources?: ModelView["decoratorSources"];
+  }[];
   benchTabs?: readonly BenchTab[];
   visualPreview?: import("../model/visual-preview.js").VisualPreview;
   canUndoView?: boolean;
@@ -168,7 +172,7 @@ export type ModelReply = {
   step?: string;
   decoratorDraft?: readonly import("../decorators/types.js").DecoratorInstance[];
   decoratorInspection?: import("../decorators/inspection.js").DecoratorInspection;
-  exportDocument?: SketchDocument;
+  exportDocument?: import("../model/export-snapshot.js").ExportSnapshot;
   sections?: import("../model/sketch-section.js").SketchSection[];
   documentChanged?: boolean;
   conversionOrigin?: import("./planes.js").Vector;

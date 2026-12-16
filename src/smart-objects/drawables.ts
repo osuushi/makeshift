@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { previewFaceKey } from "../decorators/preview-compositor.js";
 import { defaultBodyAppearance } from "../model/body-appearance.js";
 import { faceGeometry } from "../model/body-mesh.js";
 import type { LinkedBench } from "../model/smart-object.js";
@@ -8,11 +9,13 @@ import { boundaryPoints } from "../sketch/curve-spans.js";
 import { worldPoint } from "../sketch/planes.js";
 import { profilesFor } from "../sketch/profiles.js";
 import { stableClipping } from "../sketch/stable-clipping.js";
+import { linkedId, type SceneItem } from "./scene-items.js";
 
 type Part = {
   kind: "body" | "edge" | "line" | "profile";
   geometry: THREE.BufferGeometry;
   id?: string;
+  face?: string;
 };
 type Drawable = (
   | THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial | THREE.MeshBasicMaterial>
@@ -49,6 +52,7 @@ export class LinkedGeometry {
         this.parts.push({
           kind: "body",
           id: body.id,
+          face: face.id,
           geometry: faceGeometry(face.vertices, face.normals),
         });
       for (const edge of body.edges) segments(edge.points, edges);
@@ -119,10 +123,21 @@ function drawable(part: Part): Drawable {
 export class LinkedDrawable {
   readonly group = new THREE.Group();
   private readonly nodes: Drawable[];
-  constructor(readonly geometry: LinkedGeometry) {
+  constructor(
+    readonly geometry: LinkedGeometry,
+    item: SceneItem,
+  ) {
     this.group.matrixAutoUpdate = false;
     this.nodes = geometry.parts.map(drawable);
-    for (const node of this.nodes) this.group.add(node);
+    for (const [i, node] of this.nodes.entries()) {
+      const part = geometry.parts[i];
+      if (part.face && part.id) {
+        const key = previewFaceKey(linkedId(item.source, part.id), part.face);
+        node.userData.decoratorSourceFace = key;
+        node.userData.decoratorFace = `${item.key}/${key}`;
+      }
+      this.group.add(node);
+    }
   }
 
   style(
