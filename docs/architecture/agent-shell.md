@@ -625,6 +625,9 @@ so the agent can choose from the current request and geometry. Do not add
 incident-specific corrections or examples of historical mistakes to startup prompts;
 put durable operation contracts in the detailed docs and types.
 
+Desktop and web agents leave export to the user. They generate a 3MF only on
+explicit request, including when recovering solids from an attached 3MF.
+
 `makeshift faces` returns all accepted faces with stable face/body IDs, edge IDs,
 body visibility and discriminated plane/cylinder/other support metadata. Cylinders
 include radius, origin, oriented axis and outward sign. Support metadata does not

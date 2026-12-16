@@ -50,6 +50,7 @@ can miss larger deviations. Check local outliers even when volume agrees.
 
 Keep a concise workspace note with the source, reconstructed features, measured
 differences and remaining fit questions. State whether original feature history
-was recovered. Deliver distinct named solids and, when exporting for printing,
-one 3MF containing all required parts. Identify geometry-only exports that need
-arrangement and slicing. A valid CAD solid does not prove physical fit or strength.
+was recovered. Deliver distinct named solids in the drawing and leave export to
+the user. Generate a 3MF only if the user explicitly requests one. In that case,
+include all required parts in one file and flag any remaining arrangement or
+slicing steps. A valid CAD solid does not prove physical fit or strength.
