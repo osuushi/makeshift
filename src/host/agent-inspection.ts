@@ -41,7 +41,9 @@ export async function inspectDrawing(
   if (command === "select" && entity === undefined) throw new Error("Missing selection arguments.");
   if (command === "visibility" && entity === undefined)
     throw new Error("Missing visibility arguments.");
+  if (command === "find-overhangs" && !entity) throw new Error("Missing overhang arguments.");
   const view = await readInspectionView(window, {
+    overhangs: command === "find-overhangs" ? entity : undefined,
     render: command === "render",
     selection: command === "select" ? entity : undefined,
     settings: command === "settings" ? entity : undefined,
@@ -58,16 +60,21 @@ export async function inspectDrawing(
   if (command === "settings") return view.preferences;
   if (command === "faces") return { units: "mm", faces: queryFaces(document, view) };
   if (command === "context" || command === "select") return { units: "mm", context };
-  if (command === "render") {
+  if (command === "render" || command === "find-overhangs") {
     if (!image?.data.startsWith("data:image/png;base64,") || image.data.length > 24 * 1024 * 1024)
       throw new Error("Invalid viewport image.");
-    const path = join(directory, `viewport-${randomUUID()}.png`);
+    const prefix = command === "render" ? "viewport" : "overhangs";
+    const path = join(directory, `${prefix}-${randomUUID()}.png`);
     await writeFile(
       path,
       Buffer.from(image.data.slice("data:image/png;base64,".length), "base64"),
       { flag: "wx", mode: 0o600 },
     );
     check();
+    if (command === "find-overhangs") {
+      if (!view.overhangs) throw new Error("Missing overhang report.");
+      return { units: "mm", path, width: image.width, height: image.height, ...view.overhangs };
+    }
     return {
       units: "mm",
       path,

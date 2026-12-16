@@ -10,6 +10,7 @@ export type InspectionCommand =
   | "selection"
   | "inspect"
   | "render"
+  | "find-overhangs"
   | "select"
   | "faces"
   | "context"
@@ -59,6 +60,7 @@ export interface InspectionView {
   preferences?: ApplicationPreferences;
   image?: { data: string; width: number; height: number };
   visibility?: VisibilityResult;
+  overhangs?: import("./overhangs.js").OverhangReport;
 }
 declare global {
   interface Window {
@@ -71,6 +73,7 @@ declare global {
           settings?: string,
           benchEdit?: AgentBenchEdit,
           visibility?: string,
+          overhangs?: string,
         ) => InspectionView | Promise<InspectionView>,
       ): () => void;
     };

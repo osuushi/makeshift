@@ -52,6 +52,7 @@ export async function prepareOrientation(
         "visibility",
         "inspect",
         "render",
+        "find-overhangs",
         "run",
         "view",
         "faces",

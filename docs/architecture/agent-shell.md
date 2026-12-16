@@ -371,6 +371,18 @@ document during an asynchronous read. Existing per-launch revocation remains in 
 Queued redraws, including decorator fades, do not count as camera movement.
 No document revisions, retry ledgers or concurrent model mutation are introduced.
 
+`makeshift find-overhangs --up X Y Z [--angle DEGREES] [ID...]` inspects visible
+solids on the current bench or the named bodies and smart objects. The export
+worker checks the mesh with decorators for direct bodies and placed base solids
+for linked instances. A single buildplate touches the lowest point along the
+normalized world up vector. Downward facets strictly below the requested angle
+from horizontal (default 45°) are flagged unless flush with the plate. Edge-connected
+patches are ranked by surface area. The report includes world bounds for the 12
+largest and a temporary four-view PNG with highlights visible through the model.
+This is a slope heuristic. Self-supporting threads, bridges and surfaces resting
+on other bodies can be false positives. It neither simulates layers nor changes
+the drawing, viewport, selection or Undo.
+
 `makeshift render` uses the normal composed viewport, including available decorator
 previews and sketch foreground passes, to produce a PNG bounded to
 2048 pixels on the longest side, without changing camera, selection or history.

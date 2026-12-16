@@ -65,6 +65,13 @@ export interface MakeshiftBenchOverview
 export interface MakeshiftBenchEntity {
   bench: BenchTab; target: Target; geometry: Record<string, unknown>;
 }
+/** find-overhangs. Bounds use world coordinates, ordered [x,y,z]. */
+export interface MakeshiftOverhangs {
+  units: "mm"; path: string; width: number; height: number; note: string;
+  up: number[]; angle: number; plateOffsetMm: number; solids: number;
+  areaMm2: number; regionCount: number;
+  largestRegions: { id: string; areaMm2: number; min: number[]; max: number[] }[];
+}
 /** render. The path is machine-local and expires with this Agent launch. */
 export interface MakeshiftRender extends ViewContext {
   units: "mm"; path: string; width: number; height: number; note: string;

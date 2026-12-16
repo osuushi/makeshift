@@ -13,6 +13,7 @@ import type { WorkspaceCommand } from "../model/workspace-files.js";
 import { editAgentBench } from "../sketch/bench-actions.js";
 import type { SketchEditor } from "../sketch/editor.js";
 import { runWebScript } from "./agent-script.js";
+import { overhangTool } from "./overhang-tool.js";
 import { webOwner } from "./start.js";
 
 interface SiteTool<Input> {
@@ -136,6 +137,10 @@ export function installSiteTools(
       );
       await context.registerTool(
         visibilityTool(editor, () => !!active || documents.blocked()),
+        { signal: lifetime.signal },
+      );
+      await context.registerTool(
+        overhangTool(editor, () => !!active || documents.blocked(), lifetime.signal),
         { signal: lifetime.signal },
       );
       await context.registerTool(workspaceTool(documents), { signal: lifetime.signal });
