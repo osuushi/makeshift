@@ -67,6 +67,14 @@ export class DrawingBenches {
       case "switch":
         this.focus(edit.id);
         break;
+      case "reorder": {
+        const entry = this.entry(edit.id);
+        const before = edit.beforeId === null ? null : this.entry(edit.beforeId);
+        if (before === entry) break;
+        this.entries.splice(this.entries.indexOf(entry), 1);
+        this.entries.splice(before ? this.entries.indexOf(before) : this.entries.length, 0, entry);
+        break;
+      }
       case "delete":
         this.deleteBench(edit.id, operation);
         break;
@@ -83,7 +91,7 @@ export class DrawingBenches {
 
   private deleteBench(id: string, operation: HistoryOperation): void {
     const entry = this.entry(id);
-    const index = this.entries.indexOf(entry);
+    let index: number;
     const stores = this.entries.map(({ store }) => store);
     let fallback: string | undefined;
     const remove = () => {
@@ -95,13 +103,13 @@ export class DrawingBenches {
         throw new Error(
           `“${parent.tab.name}” uses this bench. Delete its linked instances or make them independent first.`,
         );
-      const current = this.entries.indexOf(entry);
+      index = this.entries.indexOf(entry);
       fallback = undefined;
       if (this.active === id) {
-        this.focus((this.entries[current + 1] ?? this.entries[current - 1]).tab.id);
+        this.focus((this.entries[index + 1] ?? this.entries[index - 1]).tab.id);
         fallback = this.active;
       }
-      this.entries.splice(current, 1);
+      this.entries.splice(index, 1);
     };
     remove();
     DocumentStore.recordBenchDeletion(stores, operation, {
