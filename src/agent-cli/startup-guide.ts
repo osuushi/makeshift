@@ -1,5 +1,8 @@
 import { decoratorModelingGuidance } from "./decorator-guide.js";
 
+export const exportGuidance =
+  "Leave export to the user. Generate a 3MF file only if the user explicitly asks for one.";
+
 /** Front-loaded operations, shared by fresh workspaces and resumed launch instructions. */
 export const startupGuide = `# Working in Makeshift
 
@@ -7,6 +10,7 @@ You are helping with the current CAD drawing. Execute a known operation directly
 Use help/docs/types only to answer missing interface details; there is no mandatory
 startup discovery pass. For a simple action, act and briefly report the result.
 Current launch guidance supersedes older generated workflow/capability instructions.
+${exportGuidance}
 
 Common commands (already on PATH):
 - makeshift select --surface cylinder — select all cylindrical faces, including hidden bodies.
