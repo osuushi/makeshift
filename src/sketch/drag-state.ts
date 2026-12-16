@@ -94,13 +94,17 @@ export function orientation(editor: SketchEditor): number {
   if (line) return (Math.atan2(line.b.y - line.a.y, line.b.x - line.a.x) * 180) / Math.PI;
   return editor.selectionAngle;
 }
-export function beginDrag(editor: SketchEditor, event: PointerEvent): Drag | null {
+export function beginDrag(
+  editor: SketchEditor,
+  event: PointerEvent,
+  modifiers: SnapModifiers,
+): Drag | null {
   if (!editor.world.activeFrame) return null;
   const frame = editor.world.activeFrame;
   let point = editor.world.pointAt(frame, event.clientX, event.clientY);
   if (!point) return null;
   if (editor.placingPivot) {
-    editor.pivot = snapped(editor, point, new Set(), event);
+    editor.pivot = snapped(editor, point, new Set(), modifiers);
     editor.placingPivot = false;
     editor.message = "";
     return null;
@@ -127,9 +131,7 @@ export function beginDrag(editor: SketchEditor, event: PointerEvent): Drag | nul
     ...emptySketch(frame),
     ...(editor.world.workspace?.sketchId ? { id: editor.world.workspace.sketchId } : {}),
   };
-  const modifiers = { shiftKey: event.shiftKey, metaKey: event.metaKey };
-  const commandDrawing = event.metaKey && editor.world.usesCommandForDrawing();
-  const toggle = (event.metaKey && !commandDrawing) || event.ctrlKey;
+  const toggle = event.metaKey || event.ctrlKey;
   const drag: Drag = {
     id: event.pointerId,
     threshold: pointerDragThreshold(event),
@@ -162,7 +164,7 @@ export function beginDrag(editor: SketchEditor, event: PointerEvent): Drag | nul
   editor.overlaps = null;
   editor.pointMenu = null;
   editor.pointHover = null;
-  configureInitialDrag(editor, drag, event, commandDrawing);
+  configureInitialDrag(editor, drag, event);
   configurePointTargets(editor, drag);
   drag.ids = new Set(editor.selectionOwners);
   drag.pivot = selectionFrame(editor)?.pivot ?? point;
@@ -171,12 +173,7 @@ export function beginDrag(editor: SketchEditor, event: PointerEvent): Drag | nul
   return drag;
 }
 
-function configureInitialDrag(
-  editor: SketchEditor,
-  drag: Drag,
-  event: PointerEvent,
-  commandDrawing: boolean,
-): void {
+function configureInitialDrag(editor: SketchEditor, drag: Drag, event: PointerEvent): void {
   const hit = drag.hits[0];
   const key = pointKey(hit ?? null);
   const selected =
@@ -187,8 +184,8 @@ function configureInitialDrag(
   if (
     hit &&
     !drag.additive &&
-    !commandDrawing &&
-    (editor.tool === "select" || (selected && !editor.creationArmed))
+    (editor.tool === "select" ||
+      (selected && !editor.creationArmed && !drag.startModifiers.gridOnly))
   ) {
     selectHit(editor, hit, event);
     configureEdit(editor, drag, hit);

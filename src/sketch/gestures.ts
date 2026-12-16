@@ -10,6 +10,8 @@ import { updateDrag } from "./drag-update.js";
 import type { SketchEditor } from "./editor.js";
 import { hoverPointer } from "./gesture-hover.js";
 import { GestureSolve } from "./gesture-solve.js";
+import { installModifierHints } from "./modifier-hints.js";
+import { gridOverrideChanges } from "./modifier-pointer.js";
 import type { DragQuantityEdit } from "./numeric-edit.js";
 import { highlightWidget } from "./numeric-focus.js";
 import { distance } from "./point-math.js";
@@ -18,6 +20,7 @@ import { choosePoints, chosenPoints, openPointMenu } from "./point-selection.js"
 import { selectConnected, selectHit } from "./selection-input.js";
 import { pointTarget } from "./selection-target.js";
 import { validateSketch } from "./sketch-validation.js";
+import { snapModifiers } from "./snapping.js";
 import { axisQuantity } from "./transform-handles.js";
 
 export class PointerGestures implements DragQuantityEdit {
@@ -39,6 +42,7 @@ export class PointerGestures implements DragQuantityEdit {
     this.canvas.addEventListener("pointermove", this.move, options);
     this.canvas.addEventListener("pointerup", this.release, options);
     this.canvas.addEventListener("pointercancel", this.cancelAndDraw, options);
+    installModifierHints(editor, () => this.drag?.mode, this.abort.signal);
     window.addEventListener("keydown", this.modifiers, options);
     window.addEventListener("keyup", this.modifiers, options);
     this.canvas.addEventListener("dblclick", (event) => selectConnected(editor, event), options);
@@ -101,9 +105,10 @@ export class PointerGestures implements DragQuantityEdit {
       return;
     event.preventDefault();
     this.failure = "";
+    const modifiers = snapModifiers(this.editor, event);
     this.canvas.focus();
     if (!(await completeInteraction(this.editor)) || toolCatalog(this.editor).switching) return;
-    this.drag = beginDrag(this.editor, event);
+    this.drag = beginDrag(this.editor, event, modifiers);
     if (this.drag) {
       const interaction = this.editor.interactions.acquire("pointer", this.cancel);
       if (!interaction) {
@@ -128,7 +133,7 @@ export class PointerGestures implements DragQuantityEdit {
     const drag = this.drag,
       editor = this.editor;
     if (!drag) {
-      if (editor.tool === "pen") return;
+      if (editor.tool === "pen" || editor.interactions.current?.captured) return;
       if (editor.blocked) return;
       hoverPointer(this.editor, event, this.canvas);
       return;
@@ -141,7 +146,7 @@ export class PointerGestures implements DragQuantityEdit {
     );
     if (!point) return;
     drag.lastPoint = point;
-    drag.modifiers = { shiftKey: event.shiftKey, metaKey: event.metaKey };
+    drag.modifiers = snapModifiers(editor, event);
     drag.symmetric = event.altKey;
     editor.pointer = { x: event.clientX, y: event.clientY };
     drag.moved ||= distance(drag.screen, { x: event.clientX, y: event.clientY }) > drag.threshold;
@@ -168,8 +173,7 @@ export class PointerGestures implements DragQuantityEdit {
     editor.refresh();
   };
   private modifiers = (event: KeyboardEvent): void => {
-    const tracksMeta = this.drag || this.editor.world.usesCommandForDrawing();
-    if (!(event.key === "Meta" && tracksMeta) && !["Alt", "Shift"].includes(event.key)) return;
+    if (!gridOverrideChanges.has(event) && !["Alt", "Shift"].includes(event.key)) return;
     if (!this.editor.pointer) return;
     const pointer = this.editor.pointer;
     this.move(

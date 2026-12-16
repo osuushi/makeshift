@@ -2,7 +2,7 @@ import type { SketchEditor } from "./editor.js";
 import { pick } from "./picking.js";
 import { pointKey } from "./point-query.js";
 import { openPointMenu } from "./point-selection.js";
-import { snapped } from "./snapping.js";
+import { snapModifiers, snapped } from "./snapping.js";
 
 export function hoverPointer(
   editor: SketchEditor,
@@ -14,10 +14,11 @@ export function hoverPointer(
   if (!editor.world.activeFrame) return;
   editor.hover = pick(editor, editor.pointer);
   const point = editor.world.pointAt(editor.world.activeFrame, event.clientX, event.clientY);
-  if (point && editor.tool !== "select") snapped(editor, point, new Set(), event);
+  if (point && editor.tool !== "select")
+    snapped(editor, point, new Set(), snapModifiers(editor, event));
   else editor.snap = null;
   canvas.style.cursor =
-    editor.placingPivot || editor.creationArmed
+    editor.placingPivot || editor.creationArmed || (editor.gridOnly && editor.tool !== "select")
       ? "crosshair"
       : editor.hover?.kind === "rotate"
         ? "grab"
