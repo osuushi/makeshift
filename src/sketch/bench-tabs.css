@@ -13,6 +13,7 @@
   border-inline-start: 1px solid color-mix(in srgb, var(--border) 46%, var(--panel));
 }
 .bench-tabs {
+  position: relative;
   overflow-x: auto;
   scrollbar-width: thin;
 }
@@ -20,6 +21,26 @@
   display: flex;
   flex: none;
   border-radius: 4px;
+}
+.bench-tab:not(:only-child) [role="tab"][aria-disabled="false"] {
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bench-tabs.reordering .bench-tab {
+    transition: transform 120ms ease-out;
+  }
+}
+.bench-tabs.reordering .bench-tab.dragging {
+  z-index: 1;
+  transition: none;
+  background: var(--surface);
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.bench-tabs.reordering [role="tab"] {
+  cursor: grabbing;
 }
 .bench-tab:has(.bench-delete:not([hidden])) [role="tab"] {
   padding-inline-end: 4px;
