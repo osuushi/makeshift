@@ -46,6 +46,21 @@ If measurement is null, check measurementError; the target/count may be unsuppor
 makeshift visibility hide|show ID... accepts sketch and body IDs from makeshift inspect.
 It changes the active view outside geometry Undo and returns each ID's visibility.
 
+makeshift find-overhangs --up X Y Z [--angle DEGREES] [ID...] checks visible solids
+on the current bench, or just the specified body and smart object IDs (even if hidden).
+For example, use makeshift find-overhangs --up 0 0 1 for +Z or --up 0 -1 0 for -Y.
+The nonzero world vector points up from a shared buildplate at the lowest analyzed
+point. Specify one part at a time to evaluate parts printed separately. Direct bodies
+include export decorators. Linked instances use placed base solids.
+
+Open the temporary PNG to see four views of the translucent model. Orange marks
+potentially unsupported downward-facing mesh regions shallower than the chosen
+angle from the plate (default 45°, strictly between 0° and 90°). Plate contact is
+excluded. The report gives approximate total surface area, region count and world
+bounds for the 12 largest connected patches. Treat this as a slope check only.
+Self-supporting threads, short bridges and contacts between parts can give false
+positives. Check layer support in a slicer before deciding to add supports.
+
 makeshift render returns an absolute PNG path plus camera, selection, visibility and
 clipping metadata. Open that PNG using your image-viewing tool to examine the view.
 It captures the current geometry viewport with selection highlights, excluding HTML
@@ -77,7 +92,7 @@ when users complain about plane clutter, faint planes or accidental selection.
 ${scriptGuide}`;
 
 export const help = `Makeshift — document-bound CAD assistant interface
-Usage: makeshift [help | docs | types | status | bench [BENCH_ID] | new-bench | selection | select [OPTIONS] [ID...] | inspect [--bench BENCH_ID] [ID] | render | run script.ts | view script.ts | faces | context | settings [JSON]]
+Usage: makeshift [help | docs | types | status | bench [BENCH_ID] | new-bench | selection | select [OPTIONS] [ID...] | inspect [--bench BENCH_ID] [ID] | render | find-overhangs --up X Y Z [--angle DEGREES] [ID...] | run script.ts | view script.ts | faces | context | settings [JSON]]
 
   preview JSON  Open/control an interactive preview; see the makeshift-previews skill
   help     Show available commands
@@ -95,6 +110,7 @@ Usage: makeshift [help | docs | types | status | bench [BENCH_ID] | new-bench | 
   select --clear  Clear selection
   inspect [--bench BENCH_ID] [ID]  List geometry or describe one ID, optionally in another bench
   visibility hide|show ID...  Set visibility of the given sketches and bodies
+  find-overhangs --up X Y Z [--angle DEGREES] [ID...]  Highlight shallow undersides in a four-view PNG
   render   Capture the current geometry viewport; return PNG path and view metadata
 
   view script.ts  Typecheck and run face queries/selection outside geometry Undo

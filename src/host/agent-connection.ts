@@ -12,6 +12,16 @@ export interface ConnectionRequest extends Omit<InspectionRequest, "command"> {
   script?: ScriptRequest;
 }
 
+const argumentLimits = new Map([
+  ["bench", 512],
+  ["inspect", 512],
+  ["select", 65536],
+  ["settings", 65536],
+  ["preview", 65536],
+  ["visibility", 65536],
+  ["find-overhangs", 65536],
+]);
+
 /** Private file transport works inside harness sandboxes without enabling networking. */
 export class AgentConnection {
   readonly capability = randomBytes(32).toString("hex");
@@ -91,6 +101,7 @@ export class AgentConnection {
           "selection",
           "inspect",
           "render",
+          "find-overhangs",
           "select",
           "faces",
           "context",
@@ -100,19 +111,10 @@ export class AgentConnection {
         ].includes(request.command)
       )
         throw new Error("Unknown Makeshift command; run makeshift help.");
+      const limit = argumentLimits.get(request.command);
       if (
         request.entity !== undefined &&
-        (!["bench", "inspect", "select", "settings", "preview", "visibility"].includes(
-          request.command,
-        ) ||
-          typeof request.entity !== "string" ||
-          request.entity.length >
-            (request.command === "select" ||
-            request.command === "settings" ||
-            request.command === "preview" ||
-            request.command === "visibility"
-              ? 65536
-              : 512))
+        (!limit || typeof request.entity !== "string" || request.entity.length > limit)
       )
         throw new Error("Invalid inspection ID.");
       if (

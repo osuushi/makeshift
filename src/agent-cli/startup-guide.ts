@@ -21,6 +21,7 @@ Common commands (already on PATH):
 - makeshift inspect --bench BENCH_ID [ID] — read any bench's accepted geometry in place.
 - makeshift visibility hide|show ID... — hide or show sketches and bodies by ID in this view.
 - makeshift preview JSON — show images, documents or interactive HTML input in an embedded pane. Use the makeshift-previews skill; prefer this for showing images to the user.
+- makeshift find-overhangs --up 0 0 1 — four-view PNG and possible print overhangs for +Z up. Change the vector for other build directions. Threads and bridges may be self-supporting.
 - makeshift render — viewport PNG path; open with your image viewer when visual evidence is needed.
 - makeshift settings — read device-local plane display preferences; optional JSON patch changes them.
 - makeshift view script.ts — typed face queries and selection, without geometry edits.

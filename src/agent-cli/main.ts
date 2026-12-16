@@ -8,6 +8,7 @@ try {
   const args = process.argv.slice(2);
   const scoped = args[0] === "inspect" && args[1] === "--bench";
   if (
+    args[0] !== "find-overhangs" &&
     args[0] !== "select" &&
     args[0] !== "visibility" &&
     !scoped &&
@@ -35,6 +36,23 @@ try {
       if (!args[1]) throw new Error("Usage: makeshift run script.ts");
       console.log(JSON.stringify(await runScript(args[1]), null, 2));
       break;
+    case "find-overhangs": {
+      const [, flag, x, y, z, ...rest] = args;
+      const angle = rest[0] === "--angle" ? Number(rest.splice(0, 2)[1]) : undefined;
+      const up = [x, y, z].map(Number);
+      if (
+        flag !== "--up" ||
+        !up.every(Number.isFinite) ||
+        (angle !== undefined && !Number.isFinite(angle)) ||
+        rest.some((id) => id.startsWith("--"))
+      )
+        throw new Error("Usage: makeshift find-overhangs --up X Y Z [--angle DEGREES] [ID...]");
+      const options = { up, angle, ids: rest.length ? rest : undefined };
+      console.log(
+        JSON.stringify(await request("find-overhangs", JSON.stringify(options)), null, 2),
+      );
+      break;
+    }
     case "select":
       console.log(JSON.stringify(await request("select", JSON.stringify(args.slice(1))), null, 2));
       break;

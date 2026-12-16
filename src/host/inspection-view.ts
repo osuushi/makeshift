@@ -12,6 +12,7 @@ export function readInspectionView(
     settings?: string;
     benchEdit?: AgentBenchEdit;
     visibility?: string;
+    overhangs?: string;
   },
 ): Promise<InspectionView> {
   return new Promise((resolve, reject) => {
