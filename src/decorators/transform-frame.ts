@@ -1,4 +1,5 @@
 import { Matrix4, Vector3 } from "three";
+import type { Affine } from "../model/affine.js";
 import type { ModelRequest } from "../sketch/model-api.js";
 import type { PlaneFrame, Vector } from "../sketch/planes.js";
 import { cross, dot, subtract, unit } from "./cylinder.js";
@@ -21,7 +22,10 @@ function rigid(operation: {
     .multiply(new Matrix4().makeTranslation(...(operation.pivot.map((n) => -n) as Vector)));
 }
 
-function matrixFor(instance: DecoratorInstance, request?: ModelRequest): Matrix4 | null {
+export type DecoratorTransform = ModelRequest | { kind: "affine"; matrix: Affine };
+
+function matrixFor(instance: DecoratorInstance, request?: DecoratorTransform): Matrix4 | null {
+  if (request?.kind === "affine") return new Matrix4().set(...request.matrix, 0, 0, 0, 1);
   const body = instance.faces[0].body;
   if (request?.kind === "transform-bodies" && request.transform.ids.includes(body))
     return rigid(request.transform);
@@ -89,7 +93,7 @@ function matrixFor(instance: DecoratorInstance, request?: ModelRequest): Matrix4
 
 export function transformedThreadFrame(
   instance: DecoratorInstance,
-  request?: ModelRequest,
+  request?: DecoratorTransform,
 ): PlaneFrame {
   const matrix = matrixFor(instance, request);
   if (!matrix) return instance.frame;
@@ -106,7 +110,7 @@ export function transformedThreadFrame(
 
 export function transformedAxialReference(
   instance: DecoratorInstance,
-  request?: ModelRequest,
+  request?: DecoratorTransform,
 ): [number, number] | undefined {
   if (!instance.axialReference) return undefined;
   const matrix = matrixFor(instance, request);

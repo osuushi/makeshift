@@ -91,7 +91,11 @@ export class PreviewFallback {
       }
   }
 
-  visible(editor: SketchEditor, ready: ReadonlySet<string>): PreviewSurface[] {
+  visible(
+    editor: SketchEditor,
+    ready: ReadonlySet<string>,
+    visible: (id: string) => boolean,
+  ): PreviewSurface[] {
     const result: PreviewSurface[] = [];
     for (const surface of this.attached.values()) {
       surface.mesh.visible =
@@ -99,11 +103,11 @@ export class PreviewFallback {
         !editor.interactions.current?.visualPreview?.replaces?.includes(
           surface.mesh.userData.body,
         ) &&
-        editor.visibility.visible(surface.mesh.userData.body);
+        visible(surface.mesh.userData.body);
       const appearance = decoratorAppearance(surface.definition, surface.color);
       (surface.mesh.material as THREE.MeshStandardMaterial).color.set(appearance.color);
       surface.displayOpacity = appearance.opacity;
-      if (surface.mesh.visible) result.push(surface);
+      result.push(surface);
     }
     return result;
   }

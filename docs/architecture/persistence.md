@@ -249,7 +249,11 @@ bench ID and twelve row-major affine values. The source bench holds its own
 exact geometry. Open validates every placement, including referenced bench IDs
 and cycles, before publishing the drawing. Saving during an in-place edit
 records the parent tab and its camera and includes accepted edits to the source.
-Geometry export includes visible placed base solids, including nested placements.
+STL and 3MF include decorators on visible placements, including nested links.
+Export refines each decorated source once, generates its meshes in source coordinates,
+then applies the placement transforms and reverses winding for reflections. Custom
+code uses the source bench's session enablement. STEP offers the same decorator
+choice for linked and local bodies. Exact export uses placed base solids.
 
 ## Portable agent workspace
 

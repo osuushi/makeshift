@@ -103,6 +103,7 @@ export class ScriptEdits {
       parameters: { name: this.name, operations: this.count },
     });
     if (this.decoratorSession) this.decorators.adopt(this.decoratorSession);
+    for (const source of this.sources) this.decorators.convertedSource(source.id, source.document);
     this.decoratorSession = null;
     this.candidate = null;
     this.sources = [];
