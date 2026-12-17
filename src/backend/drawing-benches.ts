@@ -67,6 +67,14 @@ export class DrawingBenches {
       case "switch":
         this.focus(edit.id);
         break;
+      case "reorder": {
+        const entry = this.entry(edit.id);
+        const before = edit.beforeId === null ? null : this.entry(edit.beforeId);
+        if (before === entry) break;
+        this.entries.splice(this.entries.indexOf(entry), 1);
+        this.entries.splice(before ? this.entries.indexOf(before) : this.entries.length, 0, entry);
+        break;
+      }
       case "delete":
         this.deleteBench(edit.id, operation);
         break;
