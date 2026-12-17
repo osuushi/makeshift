@@ -14,6 +14,7 @@ type Kind =
   | "mesh-import"
   | "tag-membership"
   | "entity-reorder"
+  | "bench-reorder"
   | "scale"
   | "transform-box-move"
   | "cross-section"

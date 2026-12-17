@@ -150,3 +150,42 @@ test("edits in a restored tab retire later deletion Redo across the drawing", as
   await apply(owner, { kind: "redo" });
   assert.deepEqual(ids(owner), [first, second, third, fourth]);
 });
+
+test("bench moves persist in tab order and preserve geometry history and deletion neighbors", async (t) => {
+  const owner = new DocumentOwner();
+  t.after(() => owner.close());
+  const first = owner.drawing.activeBench;
+  const middle = await bench(owner, { action: "create" });
+  const last = await bench(owner, { action: "create" });
+  const sketch = sketchRectangle();
+  await apply(owner, { kind: "edit", sketch });
+  const original = owner.view.data;
+  assert.equal(await bench(owner, { action: "reorder", id: last, beforeId: first }), last);
+  assert.equal(await bench(owner, { action: "reorder", id: first, beforeId: null }), last);
+  assert.deepEqual(ids(owner), [last, middle, first]);
+  assert.equal(owner.view.data, original);
+  const saved = archivedDrawing(readFileArchive(drawingArchive(owner.drawing)));
+  assert.deepEqual(
+    saved.benches.map(({ id }) => id),
+    [last, middle, first],
+  );
+  assert.equal(saved.activeBench, last);
+  assert.equal(await bench(owner, { action: "delete", id: last }), middle);
+  assert.equal((await apply(owner, { kind: "undo" })).activeBench, last);
+  assert.deepEqual(ids(owner), [last, middle, first]);
+  assert.equal((await apply(owner, { kind: "undo" })).data.sketches.length, 0);
+  assert.equal((await apply(owner, { kind: "redo" })).data.sketches[0].id, sketch.id);
+});
+
+test("a missing move target cannot remove the source bench", async (t) => {
+  const owner = new DocumentOwner();
+  t.after(() => owner.close());
+  const id = await bench(owner, { action: "create" });
+  const original = owner.drawing;
+  const reply = await owner.call({
+    kind: "bench",
+    edit: { action: "reorder", id, beforeId: "unknown" },
+  });
+  assert.match(reply.error ?? "", /not found/);
+  assert.deepEqual(owner.drawing, original);
+});
