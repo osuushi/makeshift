@@ -8,6 +8,7 @@ import type { AgentBenchEdit } from "../agent/inspection-protocol.js";
 import { inspectionView } from "../agent/inspection-view.js";
 import { changeAgentVisibility } from "../agent/visibility-command.js";
 import { decoratorModelingGuidance } from "../agent-cli/decorator-guide.js";
+import { exportGuidance } from "../agent-cli/startup-guide.js";
 import type { BrowserDocuments } from "../model/browser-documents.js";
 import type { WorkspaceCommand } from "../model/workspace-files.js";
 import { editAgentBench } from "../sketch/bench-actions.js";
@@ -36,7 +37,7 @@ interface DrawingCommand {
 
 const drawingDefinition = {
   name: "makeshift_run",
-  description: `Inspect the current bench, get the makeshift scripting API types, or run JavaScript against the current bench’s geometry and smart objects. Use makeshift_bench to list, inspect, open or create benches. Await each makeshift method. Return a JSON value. A successful edit is one Undo step. ${decoratorModelingGuidance}`,
+  description: `Inspect the current bench, get the makeshift scripting API types, or run JavaScript against the current bench’s geometry and smart objects. Use makeshift_bench to list, inspect, open or create benches. Await each makeshift method. Return a JSON value. A successful edit is one Undo step. ${exportGuidance} ${decoratorModelingGuidance}`,
   inputSchema: {
     type: "object",
     additionalProperties: false,
