@@ -53,6 +53,9 @@ epsilons times the two vector lengths). No vertex moves. Ordinary missing faces,
 finite gaps and inconsistent winding still fail the same closed-mesh validation.
 STL conversion also retriangulates facets that become exactly collinear in
 Float32, using their existing vertices, before validating the packed mesh.
+Boolean meshes can contain opposite facets with identical coordinates under
+different vertex IDs. Packing cancels each such pair and joins only the matching
+vertices on those facets. Other tangent sheets keep their separate indices.
 
 Two blind pockets that meet at a corner can share a straight edge with four
 incident faces. Mesh export can separate the two material wedges at the mouth

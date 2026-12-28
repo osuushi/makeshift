@@ -3,11 +3,16 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import type { Mesh } from "three";
 import { DocumentOwner } from "../src/backend/document-owner.js";
+import { MeshCalculator } from "../src/backend/mesh-calculator.js";
 import type { DecoratorDefinition } from "../src/decorators/definition.js";
 import { gearDefinition } from "../src/decorators/gear-settings.js";
 import { decoratedMeshes, initializeMeshRuntime } from "../src/decorators/mesh-runtime.js";
+import { nativeDecoratedMeshes } from "../src/decorators/native-export.js";
 import { translationAffine } from "../src/model/affine.js";
+import { validateMesh } from "../src/model/export-mesh.js";
 import { decoratedBodyIds, exportSnapshotMeshes } from "../src/model/export-snapshot.js";
+import { encodeMeshes } from "../src/model/mesh-export.js";
+import { readMeshFile } from "../src/model/mesh-import.js";
 import { emptySketch } from "../src/sketch/document.js";
 import type { ModelRequest } from "../src/sketch/model-api.js";
 import { planes } from "../src/sketch/planes.js";
@@ -22,13 +27,11 @@ async function apply(owner: DocumentOwner, request: ModelRequest) {
   return reply;
 }
 
-async function linkedGear(owner: DocumentOwner) {
+async function linkedGear(owner: DocumentOwner, center = { x: 12, y: 5 }) {
   const parent = owner.drawing.activeBench;
   const body = await lift(owner, {
     ...emptySketch(planes.XY),
-    curves: [
-      { kind: "circle", id: "circle", center: { x: 12, y: 5 }, radius: 10, construction: false },
-    ],
+    curves: [{ kind: "circle", id: "circle", center, radius: 10, construction: false }],
   });
   const face = body.faces.find((f) => f.cylinder);
   assert.ok(face);
@@ -108,6 +111,27 @@ test("converted gear is visible to linked displays and exports teeth once per so
   } finally {
     owner.close();
   }
+});
+
+test("a linked gear stays closed when an STL reader identifies coincident tooth vertices", async (t) => {
+  const owner = new DocumentOwner();
+  const calculator = new MeshCalculator();
+  t.after(() => owner.close());
+  t.after(() => calculator.close());
+  const { first } = await linkedGear(owner, { x: 0, y: 0 });
+  const { exportDocument } = await apply(owner, {
+    kind: "export-geometry",
+    bodyIds: [],
+    smartObjectIds: [first.id],
+  });
+  assert.ok(exportDocument);
+  const meshes = await exportSnapshotMeshes(exportDocument, (source) =>
+    nativeDecoratedMeshes(source, (input) => calculator.calculate(input)),
+  );
+  const stl = readMeshFile("gear.stl", encodeMeshes(meshes, "stl").buffer);
+  validateMesh(stl);
+  const radii = stl.vertices.map(([x, y]) => Math.hypot(x, y));
+  assert.ok(Math.max(...radii) > 10.2 && Math.min(...radii) < 9.8);
 });
 
 test("making a translated gear independent carries its decorator frame and Undo restores the link", async () => {
