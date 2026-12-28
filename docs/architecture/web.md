@@ -14,6 +14,11 @@ discards the candidate. No provider credentials or Makeshift server are required
 `makeshift_run` calls operate on the opened bench.
 `create` adds and opens a blank bench using the editor's automatic naming. It
 returns the new ID as `activeBench`.
+`makeshift_find_overhangs` accepts a world `up` vector such as `[0,0,1]`, optional
+`angle` in degrees from the plate and optional body or smart object `ids`. It returns
+the [desktop slope report](agent-shell.md) and four-view PNG as text and image
+content, without writing workspace files. Threads and bridges can be false positives.
+
 `makeshift_visibility` takes an `action` of `hide` or `show` and a list of sketch or
 body `ids` from inspection. It changes the active view and returns the resulting
 visibility of those entities. Visibility is outside geometry Undo and drawing saves.

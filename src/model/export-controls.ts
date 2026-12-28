@@ -109,9 +109,7 @@ class ExportSession {
         }
       }
       const sources = editor.store.decoratorSources;
-      const linkedSources = new Map(
-        editor.store.linkedBenches?.map((b) => [b.id, b.decoratorSources ?? []] as const),
-      );
+      const linkedSources = editor.store.linkedDecoratorSources;
       const snapshot = await editor.store.exportGeometry(bodyIds, linked, exact);
       if (this.job !== current || current.cancelled) return;
       if (exact) return await this.writeStep(current, stepItems(snapshot.bodies ?? []));

@@ -144,6 +144,9 @@ export class ModelQueries {
   get decoratorSources() {
     return this.view.decoratorSources ?? [];
   }
+  get linkedDecoratorSources() {
+    return new Map(this.linkedBenches?.map((b) => [b.id, b.decoratorSources ?? []] as const));
+  }
   get reopenOperation() {
     return this.view.reopenOperation;
   }
