@@ -1,0 +1,86 @@
+.control-menu.bench-menu {
+  top: calc(var(--bench-anchor) + 6px);
+  left: 0;
+  transform: translateX(max(6px, calc(min(var(--bench-edge), 100vw - 6px) - 100%)));
+  padding: 5px;
+  width: min(320px, calc(100vw - 12px));
+  max-height: min(65vh, calc(100vh - 12px - var(--bench-anchor)));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.bench-row {
+  display: flex;
+  align-items: center;
+  border-radius: 5px;
+}
+.bench-row:hover {
+  background: var(--surface);
+}
+.bench-row:has([aria-current="true"]) {
+  background: var(--selected);
+}
+.bench-strip .bench-row .bench-open {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+  min-height: 34px;
+  padding: 0 4px 0 0;
+  font-size: 13px;
+  color: var(--text);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.bench-strip .bench-row .bench-open:only-child {
+  padding-inline-start: 10px;
+}
+.bench-strip .bench-open[aria-current="true"] {
+  color: var(--accent);
+  font-weight: 600;
+}
+.bench-strip .bench-open .bench-grip {
+  flex: none;
+  width: 30px;
+  height: 34px;
+  padding: 6px 4px;
+  color: var(--muted);
+  cursor: grab;
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+.bench-grip path {
+  stroke-width: 3;
+}
+.bench-strip .bench-row .bench-delete {
+  width: 32px;
+  min-height: 32px;
+}
+.bench-strip .bench-row .bench-delete:is(:hover, :focus-visible) {
+  color: var(--danger);
+  background: var(--danger-fill);
+}
+.bench-row.dragging {
+  position: relative;
+  z-index: 1;
+  background: var(--panel);
+  box-shadow:
+    0 2px 10px var(--shadow),
+    inset 0 0 0 1px var(--accent);
+}
+.bench-strip .dragging :is(.bench-open, .bench-grip) {
+  cursor: grabbing;
+}
+@media (pointer: coarse) {
+  .bench-strip .bench-row :is(.bench-open, .bench-delete) {
+    min-height: 44px;
+  }
+  .bench-strip .bench-row .bench-delete {
+    width: 44px;
+  }
+  .bench-strip .bench-open .bench-grip {
+    width: 44px;
+    height: 44px;
+    padding: 10px;
+  }
+}

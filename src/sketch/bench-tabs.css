@@ -15,7 +15,13 @@
 .bench-tabs {
   position: relative;
   overflow-x: auto;
-  scrollbar-width: thin;
+  scrollbar-width: none;
+}
+.bench-tabs::-webkit-scrollbar {
+  display: none;
+}
+.bench-menu-trigger {
+  margin-inline-start: auto;
 }
 .bench-tab {
   display: flex;
@@ -63,7 +69,7 @@
   text-overflow: ellipsis;
 }
 .bench-tab:is(:hover, :has([aria-selected="true"])),
-.bench-strip :is(.bench-add:hover, input) {
+.bench-strip :is(.bench-add:hover, .bench-menu-trigger:hover, [aria-expanded="true"], input) {
   background: var(--surface);
 }
 .bench-strip :is(button:hover, input, [aria-selected="true"]) {
@@ -85,7 +91,7 @@
 .bench-tab [role="tab"]:focus-visible {
   outline: none;
 }
-.bench-strip .bench-add,
+.bench-strip :is(.bench-add, .bench-menu-trigger),
 .bench-strip .bench-delete:not([hidden]) {
   display: inline-grid;
   width: 32px;
@@ -106,7 +112,7 @@
   .bench-strip :is(button, input) {
     min-height: 44px;
   }
-  .bench-strip .bench-add,
+  .bench-strip :is(.bench-add, .bench-menu-trigger),
   .bench-strip .bench-delete:not([hidden]) {
     width: 44px;
   }
