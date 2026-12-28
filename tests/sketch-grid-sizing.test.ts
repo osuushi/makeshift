@@ -52,12 +52,21 @@ test("sketch snapping prefers rendered major intersections within a circular CSS
   const editor = state as unknown as SketchEditor;
   const excluded = new Set<string>();
   const near = { x: 21.1, y: -20.4 };
-  const ordinary = { shiftKey: false, metaKey: false };
+  const ordinary = { shiftKey: false, gridOnly: false };
   assert.deepEqual(snapped(editor, near, excluded, ordinary), { x: 20, y: -20 });
-  assert.deepEqual(snapped(editor, near, excluded, { ...ordinary, metaKey: true }), {
+  assert.deepEqual(snapped(editor, near, excluded, { ...ordinary, gridOnly: true }), {
     x: 21,
     y: -20.5,
   });
+  assert.equal(editor.snap?.label, "Grid");
+  // Production keeps the configured step even when the major override is held.
+  const between = { x: 3.24, y: -1.26 };
+  for (const gridOnly of [false, true]) {
+    assert.deepEqual(snapped(editor, between, excluded, { ...ordinary, gridOnly }), {
+      x: 3,
+      y: -1.5,
+    });
+  }
   // Each axis is within 2 CSS px, but the diagonal is outside the capture radius.
   const diagonal = { x: 21, y: -21 };
   assert.deepEqual(snapped(editor, diagonal, excluded, ordinary), diagonal);
@@ -66,6 +75,8 @@ test("sketch snapping prefers rendered major intersections within a circular CSS
   state.gridSnap = false;
   const free = { x: 20.6, y: -20.6 };
   assert.deepEqual(snapped(editor, free, excluded, ordinary), free);
+  assert.deepEqual(snapped(editor, free, excluded, { shiftKey: true, gridOnly: true }), free);
+  assert.equal(editor.snap, null);
 });
 
 test("zoom thins minor lines without moving the configured major lattice", () => {

@@ -9,7 +9,7 @@ import { type PenAnchor, penDirection, penHandles, penSegment } from "./pen-geom
 import { drawPen } from "./pen-preview.js";
 import type { Point } from "./planes.js";
 import { distance } from "./point-math.js";
-import { snapped } from "./snapping.js";
+import { snapModifiers, snapped } from "./snapping.js";
 
 type Press = {
   pointer: number;
@@ -85,7 +85,7 @@ export class PenControls {
     if (!plane) return null;
     const point = e.world.pointAt(plane, event.clientX, event.clientY);
     if (!point) return null;
-    const placement = snapped(e, point, new Set(), event);
+    const placement = snapped(e, point, new Set(), snapModifiers(e, event));
     const constrained =
       event.shiftKey && this.last
         ? penDirection(this.last.point, placement, e.gridSnap ? e.world.spacing : 0)
@@ -104,6 +104,7 @@ export class PenControls {
     if (
       e.tool !== "pen" ||
       event.button !== 0 ||
+      event.metaKey ||
       event.ctrlKey ||
       !e.world.active ||
       e.world.cameraTransitioning ||
@@ -138,13 +139,9 @@ export class PenControls {
     const screen = { x: event.clientX, y: event.clientY };
     const near = (a: PenAnchor | null) =>
       a && distance(e.world.projectLocal(sketch.plane, a.point), screen) < 8;
-    const adjusting = !event.metaKey && !!near(this.last);
+    const adjusting = !e.gridOnly && !!near(this.last);
     const closing =
-      !event.metaKey &&
-      !event.shiftKey &&
-      !adjusting &&
-      !!this.first?.endpoint &&
-      !!near(this.first);
+      !e.gridOnly && !event.shiftKey && !adjusting && !!this.first?.endpoint && !!near(this.first);
     this.press = {
       pointer: event.pointerId,
       screen,
@@ -189,7 +186,7 @@ export class PenControls {
       if (!raw) return;
       const handle = event.shiftKey
         ? penDirection(p.anchor.point, raw, e.gridSnap ? e.world.spacing : 0)
-        : snapped(e, raw, new Set(), event);
+        : snapped(e, raw, new Set(), snapModifiers(e, event));
       if (event.shiftKey) e.snap = { ...handle, label: "45°" };
       const shaped = penHandles(p.anchor, handle, event.altKey);
       p.anchor = p.adjusting ? { ...shaped, incoming: p.anchor.incoming, smooth: false } : shaped;

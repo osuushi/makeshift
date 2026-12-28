@@ -6,7 +6,7 @@ import { GestureSolve } from "./gesture-solve.js";
 import { replayPointerModifiers } from "./modifier-pointer.js";
 import { penDirection } from "./pen-geometry.js";
 import { distance } from "./point-math.js";
-import { snapped } from "./snapping.js";
+import { snapModifiers, snapped } from "./snapping.js";
 
 const ns = "http://www.w3.org/2000/svg";
 type Handle = { curve: Bezier; key: "c1" | "c2" };
@@ -52,7 +52,7 @@ export class BezierControls {
   private start = (event: PointerEvent): void => {
     const e = this.editor,
       sketch = e.sketch;
-    if (event.button !== 0 || !sketch || e.blocked || e.isDragging) return;
+    if (event.button !== 0 || event.metaKey || !sketch || e.blocked || e.isDragging) return;
     const p = { x: event.clientX, y: event.clientY };
     const hit = this.handles().find(
       (h) => distance(e.world.projectLocal(sketch.plane, h.curve[h.key]), p) < 9,
@@ -82,7 +82,7 @@ export class BezierControls {
     const anchor = s.key === "c1" ? s.curve.a : s.curve.b;
     const point = event.shiftKey
       ? penDirection(anchor, p, e.gridSnap ? e.world.spacing : 0)
-      : snapped(e, p, new Set([s.curve.id]), event);
+      : snapped(e, p, new Set([s.curve.id]), snapModifiers(e, event));
     if (event.shiftKey) e.snap = { ...point, label: "45°" };
     const end = s.key === "c1" ? "a" : "b";
     const sketch = event.altKey

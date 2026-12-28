@@ -9,7 +9,11 @@ import type { Point } from "./planes.js";
 import { distance } from "./point-math.js";
 import { rectangleFrame } from "./rectangle-edit.js";
 
-export type SnapModifiers = Pick<MouseEvent, "shiftKey" | "metaKey">;
+export type SnapModifiers = { shiftKey: boolean; gridOnly: boolean };
+
+export function snapModifiers(editor: SketchEditor, event: PointerEvent): SnapModifiers {
+  return { shiftKey: event.shiftKey, gridOnly: editor.gridOnly };
+}
 
 const majorCornerRadius = 2;
 
@@ -38,7 +42,7 @@ export function snapped(
 ): Point {
   editor.snap = null;
   const step = editor.world.spacing;
-  const gridOnly = modifiers.metaKey && !gridOrigin;
+  const gridOnly = modifiers.gridOnly && !gridOrigin;
   const logical = editor.gridSnap ? gridCorner(point, step, gridOrigin) : point;
   const major = editor.gridSnap && !gridOnly && !gridOrigin ? majorCorner(editor, point) : null;
   if (gridOnly || modifiers.shiftKey) {
