@@ -2,8 +2,8 @@ import * as THREE from "three";
 import type { DisplayDocument } from "../model/display-document.js";
 import { decoratorAppearance, decoratorPreviewMode } from "../preferences/decorator-display.js";
 import type { SketchEditor } from "../sketch/editor.js";
-import { type DecoratorDisplayMode, effectiveDecoratorDisplay } from "./display-mode.js";
-import { gearColor } from "./gear-colors.js";
+import { LinkedSurfaces } from "../smart-objects/decorator-surfaces.js";
+import { effectiveDecoratorDisplay } from "./display-mode.js";
 import { normalProjectionSurface } from "./normal-projection-surface.js";
 import {
   DecoratorPreviewCompositor,
@@ -13,10 +13,9 @@ import {
 } from "./preview-compositor.js";
 import { PreviewFallback } from "./preview-fallback.js";
 import { selectedPreviewSupports } from "./preview-selection.js";
+import { previewSupportInfo } from "./preview-support-info.js";
 import type { PackedPreviewMesh } from "./preview-wire.js";
 import { threadNormalSurface } from "./thread-normal-surface.js";
-import { threadPreviewPlanes } from "./thread-preview-surface.js";
-import { threadDefinition } from "./thread-settings.js";
 import type { DecoratorInstance, FaceReference } from "./types.js";
 
 interface GeneratedSurface extends PreviewSurface {
@@ -30,15 +29,13 @@ export class PreviewOverlaySurfaces {
   private readonly compositor = new DecoratorPreviewCompositor();
   private readonly fallback = new PreviewFallback(this.group, this.compositor);
   private readonly surfaces: GeneratedSurface[] = [];
-  private definitions = new Map<string, string>();
-  private displayModes = new Map<string, DecoratorDisplayMode | undefined>();
-  private colors = new Map<string, string>();
-  private adjacent = new Map<string, Set<string>>();
-  private clipping = new Map<string, THREE.Plane[]>();
+  private info = previewSupportInfo({ units: "mm", sketches: [] });
+  readonly linked: LinkedSurfaces;
   private pulseFrame: number | null = null;
   private supports: readonly DecoratorInstance[] = [];
 
   constructor(private readonly editor: SketchEditor) {
+    this.linked = new LinkedSurfaces(this.group, editor);
     editor.world.renderOverlays.add(this.render);
     editor.world.renderForegroundOverlays.add(this.foreground);
     editor.world.scene.add(this.group);
@@ -50,6 +47,7 @@ export class PreviewOverlaySurfaces {
   }
 
   sync(signatures: ReadonlyMap<string, string>, document?: DisplayDocument): void {
+    this.linked.clear();
     // Never leave a generated surface at its old placement or on removed faces.
     for (let index = this.surfaces.length - 1; index >= 0; index--)
       if (this.surfaces[index].signature !== signatures.get(this.surfaces[index].id)) {
@@ -58,55 +56,7 @@ export class PreviewOverlaySurfaces {
       }
     if (document) {
       this.supports = document.decorators ?? [];
-      this.adjacent.clear();
-      for (const instance of this.supports) {
-        const adjacent = new Set<string>();
-        for (const body of document.bodies ?? []) {
-          const ids = new Set(
-            instance.faces.filter((ref) => ref.body === body.id).map((ref) => ref.face),
-          );
-          if (!ids.size) continue;
-          const edges = new Set(
-            body.faces.filter((face) => ids.has(face.id)).flatMap((face) => face.edges),
-          );
-          for (const face of body.faces)
-            if (!ids.has(face.id) && face.edges.some((edge) => edges.has(edge)))
-              adjacent.add(previewFaceKey(body.id, face.id));
-        }
-        this.adjacent.set(instance.id, adjacent);
-      }
-      this.displayModes = new Map(
-        document.decorators?.map((instance) => [instance.id, instance.display]),
-      );
-      this.colors = new Map(
-        document.decorators?.map((d) => [d.id, gearColor(d, document.decorators ?? [])]),
-      );
-      this.definitions = new Map(
-        document.decorators?.map((instance) => [instance.id, instance.definition]),
-      );
-      this.clipping = new Map(
-        document.decorators?.flatMap((instance) => {
-          if (instance.definition !== threadDefinition) return [];
-          const bodies = document.bodies ?? [];
-          const faces = instance.faces.flatMap((reference) => {
-            const face = bodies
-              .find((body) => body.id === reference.body)
-              ?.faces.find((face) => face.id === reference.face);
-            return face ? [face] : [];
-          });
-          const adjacent = bodies
-            .filter((body) => instance.faces.some((reference) => reference.body === body.id))
-            .flatMap((body) => body.faces);
-          return [
-            [
-              instance.id,
-              threadPreviewPlanes(faces, adjacent).map(
-                ({ normal, constant }) => new THREE.Plane(new THREE.Vector3(...normal), constant),
-              ),
-            ] as const,
-          ];
-        }),
-      );
+      this.info = previewSupportInfo(document);
       this.fallback.sync(document, signatures);
     }
     this.style();
@@ -118,6 +68,7 @@ export class PreviewOverlaySurfaces {
     signatures: ReadonlyMap<string, string>,
     current: ReadonlyMap<string, string>,
   ): void {
+    this.linked.clear();
     const applicable = new Set(
       processedIds.filter((id) => signatures.has(id) && signatures.get(id) === current.get(id)),
     );
@@ -168,7 +119,7 @@ export class PreviewOverlaySurfaces {
         faces: new Set(faces.map((face) => previewFaceKey(face.body, face.face))),
         id,
         signature,
-        definition: this.definitions.get(id) ?? "custom",
+        definition: this.info.definitions.get(id) ?? "custom",
       });
       for (const texture of textures ?? []) {
         const mesh = threadNormalSurface(texture, this.compositor.previewMaterial(), id);
@@ -178,7 +129,7 @@ export class PreviewOverlaySurfaces {
           faces: new Set([previewFaceKey(texture.body, texture.face)]),
           id,
           signature,
-          definition: this.definitions.get(id) ?? "custom",
+          definition: this.info.definitions.get(id) ?? "custom",
         });
       }
       for (const projection of projections ?? []) {
@@ -189,7 +140,7 @@ export class PreviewOverlaySurfaces {
           faces: new Set([previewFaceKey(projection.body, projection.face)]),
           id,
           signature,
-          definition: this.definitions.get(id) ?? "custom",
+          definition: this.info.definitions.get(id) ?? "custom",
         });
       }
     }
@@ -202,6 +153,7 @@ export class PreviewOverlaySurfaces {
     this.pulseFrame = null;
     for (const surface of this.surfaces) this.remove(surface);
     this.surfaces.length = 0;
+    this.linked.clear();
     this.fallback.clear();
   }
 
@@ -229,7 +181,7 @@ export class PreviewOverlaySurfaces {
     const ready = new Set<string>();
     for (const surface of this.surfaces) {
       const mode = effectiveDecoratorDisplay(
-        { display: this.displayModes.get(surface.id) },
+        { display: this.info.displayModes.get(surface.id) },
         decoratorPreviewMode(),
       );
       const drawable =
@@ -241,23 +193,24 @@ export class PreviewOverlaySurfaces {
         !this.editor.interactions.current?.visualPreview?.replaces?.includes(
           surface.mesh.userData.body,
         ) &&
-        this.editor.visibility.visible(surface.mesh.userData.body);
-      const appearance = decoratorAppearance(surface.definition, this.colors.get(surface.id));
+        this.linked.visible(surface.mesh.userData.body);
+      const appearance = decoratorAppearance(surface.definition, this.info.colors.get(surface.id));
       (surface.mesh.material as THREE.MeshStandardMaterial).color.set(appearance.color);
       surface.displayOpacity = appearance.opacity;
-      surface.clipPlanes = this.clipping.get(surface.id);
+      surface.clipPlanes = this.info.clipping.get(surface.id);
       if (surface.mesh.visible) ready.add(`${surface.id}/${surface.mesh.userData.body}`);
     }
-    return this.fallback.visible(this.editor, ready);
+    const attached = this.fallback.visible(this.editor, ready, this.linked.visible);
+    const surfaces = [...this.surfaces, ...attached];
+    for (const surface of surfaces)
+      surface.adjacent = this.info.adjacent.get(surface.mesh.userData.decorator);
+    return this.linked.expand(surfaces);
   }
 
   private readonly render = (occludeSections?: () => void) => {
     if (this.editor.world.decoratorCameraPreview?.tinting) return;
-    const attached = this.style();
+    const surfaces = this.style();
     if (this.group.visible) {
-      const surfaces = [...this.surfaces, ...attached];
-      for (const surface of surfaces)
-        surface.adjacent = this.adjacent.get(surface.mesh.userData.decorator);
       this.pulseSelection(surfaces);
       this.compositor.render(
         this.editor.world.renderer,

@@ -19,7 +19,11 @@ export class DecoratorCameraPreview {
   private settleTimer: ReturnType<typeof setTimeout> | undefined;
   private drawingTint = false;
 
-  constructor(private readonly editor: SketchEditor) {}
+  constructor(
+    private readonly editor: SketchEditor,
+    private readonly instances = () => editor.display.decorators,
+    private readonly visible = (id: string) => editor.visibility.visible(id),
+  ) {}
 
   get tinting(): boolean {
     return this.drawingTint;
@@ -30,12 +34,11 @@ export class DecoratorCameraPreview {
     const moved = this.cameraChanged();
     if (moved) this.lastMotion = now;
     const { editor } = this;
-    const decorators = editor.display.decorators;
+    const decorators = this.instances();
     const decorated =
       editor.bodiesVisible &&
       decorators?.some(
-        ({ faces, problem }) =>
-          !problem && faces.some(({ body }) => editor.visibility.visible(body)),
+        ({ faces, problem }) => !problem && faces.some(({ body }) => this.visible(body)),
       );
     if (
       decorators &&
@@ -92,7 +95,7 @@ export class DecoratorCameraPreview {
     this.drawingTint = true;
     try {
       this.editor.world.scene.traverseVisible((object) => {
-        const key = object.userData.decoratorFace;
+        const key = object.userData.decoratorSourceFace ?? object.userData.decoratorFace;
         if (!key || object.userData.decoratorInvalid || !(object instanceof THREE.Mesh)) return;
         const tint = tints.get(key);
         if (!tint || !(object.material instanceof THREE.MeshStandardMaterial)) return;

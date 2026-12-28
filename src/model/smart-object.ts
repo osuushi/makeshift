@@ -39,7 +39,7 @@ export interface SmartObjectSelection {
 
 export type LinkedBench = Pick<
   DisplayDocument,
-  "bodies" | "sketches" | "bodyAppearances" | "smartObjects"
+  "bodies" | "sketches" | "bodyAppearances" | "smartObjects" | "decorators" | "decoratorDefinitions"
 >;
 export interface InlineLink {
   readonly parent: string;

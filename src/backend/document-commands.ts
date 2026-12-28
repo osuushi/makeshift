@@ -78,6 +78,8 @@ export class DocumentCommands {
       operation,
       this.checkCancellation,
     );
+    if (edit.action === "convert")
+      this.decorators.convertedSource(benches.editing, benches.store.data);
     this.changedBench(previous);
     return origin;
   }

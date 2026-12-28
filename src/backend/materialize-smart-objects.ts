@@ -39,7 +39,11 @@ async function materializeBench(
   requireAffine(matrix);
   const unchanged = matrix.every((value, i) => value === identityAffine[i]);
   const bodies = await placeBodies(source, matrix, kernel);
-  const transformed = continueBodyMetadata(source, { ...source, bodies });
+  const transformed = continueBodyMetadata(
+    source,
+    { ...source, bodies },
+    { kind: "affine", matrix },
+  );
   const names = new Map((source.entityPresentation ?? []).map(({ id, name }) => [id, name]));
   const constructionPlanes = (source.constructionPlanes ?? []).map(({ id, frame }) => ({
     id: newId(),

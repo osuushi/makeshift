@@ -78,10 +78,24 @@ export class DecoratorSession {
   get sources(): readonly EnabledDefinition[] {
     return this.enabled;
   }
+  sourcesFor(bench: string): readonly EnabledDefinition[] {
+    return bench === this.bench ? this.enabled : (this.benchSources.get(bench) ?? []);
+  }
   clear(bench = defaultBench.id): void {
     this.bench = bench;
     this.benchSources.clear();
     this.enabled = [];
+  }
+  /** A newly converted source keeps only the currently enabled definitions moved with it. */
+  convertedSource(bench: string, document: SketchDocument): void {
+    const moved = usedDefinitions(document);
+    const enabled = this.enabled.filter((entry) =>
+      moved.some(
+        (def) =>
+          def.id === entry.id && def.version === entry.version && def.source === entry.source,
+      ),
+    );
+    if (enabled.length) this.benchSources.set(bench, enabled);
   }
   switchBench(bench: string): void {
     this.benchSources.set(this.bench, this.enabled);

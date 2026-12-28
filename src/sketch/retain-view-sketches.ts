@@ -58,7 +58,7 @@ export function retainViewSketches(
     const source = previous.linkedBenches?.find(({ id }) => id === entry.id);
     return source &&
       (source.display === entry.display || content(source.display) === content(entry.display))
-      ? source
+      ? { ...entry, display: source.display }
       : entry;
   });
   return {

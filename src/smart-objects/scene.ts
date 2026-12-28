@@ -1,17 +1,10 @@
 import * as THREE from "three";
-import { type Affine, composeAffine, identityAffine, inverseAffine } from "../model/affine.js";
 import { screenRay } from "../model/body-ray-hits.js";
-import { type LinkedBench, resolvePlacements } from "../model/smart-object.js";
+import type { LinkedBench } from "../model/smart-object.js";
 import type { SketchEditor } from "../sketch/editor.js";
 import type { Point } from "../sketch/planes.js";
 import { LinkedDrawable, LinkedGeometry } from "./drawables.js";
-
-interface SceneItem {
-  root: string | null;
-  source: string;
-  transform: Affine;
-  key: string;
-}
+import { type SceneItem, sceneItems } from "./scene-items.js";
 
 /** Linked and contextual geometry stays in a read-only scene, outside modeling operands. */
 export class SmartObjectScene {
@@ -35,39 +28,14 @@ export class SmartObjectScene {
     this.update();
   }
 
-  private items(lookup: (id: string) => LinkedBench | undefined): SceneItem[] {
-    const store = this.editor.store;
-    const objects = (this.editor.display.smartObjects ?? []).filter(({ id }) =>
-      this.editor.visibility.visible(id),
-    );
-    const items: SceneItem[] = [...resolvePlacements(objects, lookup)].map((placement) => ({
-      ...placement,
-      key: JSON.stringify(placement.path),
-    }));
-    let inverse = identityAffine;
-    for (const { parent, placement } of [...store.benchFocus.inline].reverse()) {
-      inverse = composeAffine(inverse, inverseAffine(placement.transform));
-      items.push({
-        root: null,
-        source: parent,
-        transform: inverse,
-        key: JSON.stringify([null, parent]),
-      });
-      const neighbors = (lookup(parent)?.smartObjects ?? []).filter(
-        ({ id }) => id !== placement.id,
-      );
-      for (const item of resolvePlacements(neighbors, lookup, inverse))
-        items.push({ ...item, root: null, key: JSON.stringify([null, parent, ...item.path]) });
-    }
-    return items;
-  }
-
   private update = (): void => {
     const { store, modeling, world } = this.editor;
     if (!store.linkedBenches?.length && !this.drawings.size) return;
     const sources = new Map(store.linkedBenches?.map(({ id, display }) => [id, display]));
     sources.set(store.editingBench, store.data);
-    const items = this.items((id) => sources.get(id));
+    const items = sceneItems(this.editor, (id) => sources.get(id)).filter(
+      ({ root }) => root === null || this.editor.visibility.visible(root),
+    );
     const keys = new Set(items.map(({ key }) => key));
     const benches = new Set(items.map(({ source }) => source));
     for (const [key, drawing] of this.drawings) {
@@ -120,7 +88,7 @@ export class SmartObjectScene {
     const previous = this.drawings.get(item.key);
     if (previous?.geometry === geometry) return previous;
     previous?.dispose();
-    const drawing = new LinkedDrawable(geometry);
+    const drawing = new LinkedDrawable(geometry, item);
     this.group.add(drawing.group);
     this.drawings.set(item.key, drawing);
     return drawing;

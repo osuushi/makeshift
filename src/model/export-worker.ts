@@ -5,8 +5,8 @@ import { type EnabledDefinition, JavaScriptDecorators } from "../decorators/java
 import { initializeDecoratorRuntime } from "../decorators/javascript-runtime.js";
 import { decoratedMeshes, initializeMeshRuntime } from "../decorators/mesh-runtime.js";
 import { nativeDecoratedMeshes } from "../decorators/native-export.js";
-import type { SketchDocument } from "../sketch/document.js";
 import { exportMesh } from "./export-mesh.js";
+import { decoratedBodyIds, type ExportSnapshot, exportSnapshotMeshes } from "./export-snapshot.js";
 import { ExportTiming } from "./export-timing.js";
 import { type ExportFormat, encodeMeshes, exportBodies } from "./mesh-export.js";
 
@@ -20,7 +20,8 @@ function integrate(input: ArrayBuffer): Promise<ArrayBuffer> {
 
 self.onmessage = async (
   event: MessageEvent<{
-    document: SketchDocument;
+    document: ExportSnapshot;
+    linkedSources?: Map<string, EnabledDefinition[]>;
     format: ExportFormat | "step";
     sources?: EnabledDefinition[];
     native?: boolean;
@@ -39,30 +40,30 @@ self.onmessage = async (
   try {
     const timing = event.data.profile ? new ExportTiming() : undefined;
     const { document, format } = event.data;
-    const javascript = document.decorators?.some((d) => !isBuiltinDecorator(d.definition))
-      ? new JavaScriptDecorators(
-          await initializeDecoratorRuntime(javascriptWasm),
-          event.data.sources,
-        )
-      : undefined;
-    timing?.mark("runtimeSetup");
+    let runtime: ReturnType<typeof initializeMeshRuntime> | undefined;
+    let hooks: ReturnType<typeof initializeDecoratorRuntime> | undefined;
+    const meshes = async () =>
+      exportSnapshotMeshes(document, async (source, bench) => {
+        if (!source.decorators?.length) return (source.bodies ?? []).map(exportMesh);
+        let javascript: JavaScriptDecorators | undefined;
+        if (source.decorators.some((d) => !isBuiltinDecorator(d.definition))) {
+          hooks ??= initializeDecoratorRuntime(javascriptWasm);
+          javascript = new JavaScriptDecorators(
+            await hooks,
+            bench === undefined ? event.data.sources : event.data.linkedSources?.get(bench),
+          );
+        }
+        timing?.mark("runtimeSetup");
+        if (event.data.native) return nativeDecoratedMeshes(source, integrate, javascript, timing);
+        runtime ??= initializeMeshRuntime(wasmUrl);
+        return decoratedMeshes(await runtime, source, javascript);
+      });
     if (format === "step") {
-      const meshes = document.decorators?.length
-        ? event.data.native
-          ? await nativeDecoratedMeshes(document, integrate, javascript, timing)
-          : decoratedMeshes(await initializeMeshRuntime(wasmUrl), document, javascript)
-        : (document.bodies ?? []).map(exportMesh);
-      self.postMessage({ stepMeshes: meshes });
+      self.postMessage({ stepMeshes: await meshes() });
       return;
     }
-    const bytes = document.decorators?.length
-      ? encodeMeshes(
-          event.data.native
-            ? await nativeDecoratedMeshes(document, integrate, javascript, timing)
-            : decoratedMeshes(await initializeMeshRuntime(wasmUrl), document, javascript),
-          format,
-          timing,
-        )
+    const bytes = decoratedBodyIds(document).size
+      ? encodeMeshes(await meshes(), format, timing)
       : exportBodies(document.bodies ?? [], format);
     timing?.mark("finish");
     self.postMessage({ bytes, timings: timing?.milliseconds }, { transfer: [bytes.buffer] });

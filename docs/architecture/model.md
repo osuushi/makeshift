@@ -97,8 +97,11 @@ it in the conversion.
 Geometry edits on placements ask to **Make independent**. Confirming replaces
 each link with editable geometry at its placement in one Undo step. Stretched or
 sheared sketches keep compatible constraints and approximate transformed circular
-curves with tolerance-bounded cubics. The linked viewport and export show base
-geometry. Decorator previews remain available when editing the source.
+curves with tolerance-bounded cubics. Decorator settings stay on the source bench. The viewport shares each
+source preview across placements, including nested links and dimmed in-place context.
+Display modes and colors follow the source. Visibility and occlusion follow the individual
+placement. Selecting a placement still selects the link. Edit its source to change the
+decorators. Making a link independent carries the decorator frames to the placed bodies.
 
 The CLI and WebMCP modeling APIs can discover placement and source IDs with
 `smartObjects()`, convert geometry with `createSmartObject`, and place, transform,
