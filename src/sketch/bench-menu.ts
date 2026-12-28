@@ -55,7 +55,9 @@ export class BenchMenu {
       panel.style.setProperty("--bench-edge", `${anchor.right}px`);
     };
     panel.ontoggle = () => {
-      if (panel.matches(":popover-open")) this.focus(this.current);
+      // The queued toggle can arrive after the user has started dragging a row.
+      if (panel.matches(":popover-open") && !panel.contains(document.activeElement))
+        this.focus(this.current);
     };
     panel.onkeydown = this.keydown;
   }
