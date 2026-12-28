@@ -48,8 +48,12 @@ modeling, inspection and export, and serializes edits across the drawing.
 Add opens a blank bench. Double-click a tab or press F2 to edit its name.
 Switching is available between edits and restores the bench's camera, sketch
 workspace and visibility for the open session. Selection clears on switch.
-Each bench retains its own geometry and selection Undo/Redo history. Creating
-and naming tabs are drawing organization actions outside that history.
+Drag a tab label to move it without changing the active bench. The strip scrolls
+at its edges during a drag. When tabs overflow, swipe with a finger to scroll
+or hold a label before dragging it. Release to save the new order in the drawing or
+press Escape to cancel. Each bench retains its own geometry and selection
+Undo/Redo history. Creating, naming and reordering tabs are drawing organization
+actions outside that history.
 
 The circled X at the right of a tab deletes that bench immediately. Deleting
 the active bench opens its right neighbor, falling back to the left at the end.

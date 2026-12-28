@@ -13,6 +13,7 @@ type Kind =
   | "step-import"
   | "mesh-import"
   | "tag-membership"
+  | "bench-reorder"
   | "entity-reorder"
   | "scale"
   | "transform-box-move"

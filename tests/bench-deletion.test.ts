@@ -22,6 +22,54 @@ const ids = (owner: DocumentOwner) => owner.drawing.benches.map(({ id }) => id);
 const sketchRectangle = () =>
   rectangle(emptySketch(planes.XY), { x: 0, y: 0 }, { x: 10, y: 5 }).sketch;
 
+test("reordering preserves the active bench, saved order and each bench's geometry history", async (t) => {
+  const owner = new DocumentOwner();
+  t.after(() => owner.close());
+  const first = owner.drawing.activeBench;
+  const sketch = sketchRectangle();
+  await apply(owner, { kind: "edit", sketch });
+  const middle = await bench(owner, { action: "create" });
+  const last = await bench(owner, { action: "create" });
+
+  assert.equal(await bench(owner, { action: "reorder", id: first, beforeId: null }), last);
+  assert.deepEqual(ids(owner), [middle, last, first]);
+  assert.equal(owner.view.canUndo, false);
+  assert.equal(await bench(owner, { action: "reorder", id: last, beforeId: middle }), last);
+  assert.deepEqual(ids(owner), [last, middle, first]);
+  const saved = archivedDrawing(readFileArchive(drawingArchive(owner.drawing)));
+  assert.deepEqual(
+    saved.benches.map(({ id }) => id),
+    ids(owner),
+  );
+  assert.equal(saved.benches[2].document.sketches[0].id, sketch.id);
+  assert.equal(saved.activeBench, last);
+
+  const invalid = await owner.call({
+    kind: "bench",
+    edit: { action: "reorder", id: first, beforeId: "missing" },
+  });
+  assert.match(invalid.error ?? "", /not found/);
+  assert.deepEqual(ids(owner), [last, middle, first]);
+  await bench(owner, { action: "switch", id: first });
+  assert.equal((await apply(owner, { kind: "undo" })).data.sketches.length, 0);
+  assert.deepEqual(ids(owner), [last, middle, first]);
+  assert.equal((await apply(owner, { kind: "redo" })).data.sketches[0].id, sketch.id);
+});
+
+test("undo after a repeated deletion restores the tab at its latest position", async (t) => {
+  const owner = new DocumentOwner();
+  t.after(() => owner.close());
+  const first = owner.drawing.activeBench;
+  const second = await bench(owner, { action: "create" });
+  await bench(owner, { action: "delete", id: first });
+  await apply(owner, { kind: "undo" });
+  await bench(owner, { action: "reorder", id: first, beforeId: null });
+  await apply(owner, { kind: "redo" });
+  assert.deepEqual(ids(owner), [second]);
+  await apply(owner, { kind: "undo" });
+  assert.deepEqual(ids(owner), [second, first]);
+});
+
 test("deleting the active middle bench restores its tab, exact solid and local history", async (t) => {
   const owner = new DocumentOwner();
   t.after(() => owner.close());
