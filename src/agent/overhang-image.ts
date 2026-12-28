@@ -52,11 +52,8 @@ export async function overhangImage({ surfaces, report }: Analysis) {
     { title: "Side", eye: back.clone().negate().addScaledVector(up, -0.15).normalize() },
     { title: "Underside", eye: up.clone().negate() },
   ];
-  const panel = new OffscreenCanvas(w, h);
-  const pixels = panel.getContext("2d");
-  if (!pixels) throw new Error("Overhang images require a canvas.");
   const layers = { front: new Layer(), rear: new Layer(), risk: new Layer() };
-  const image = pixels.createImageData(w, h);
+  const image = ctx.createImageData(w, h);
   views.forEach(({ title, eye }, index) => {
     const x = (index % 2) * width,
       y = header + Math.floor(index / 2) * height;
@@ -73,6 +70,11 @@ export async function overhangImage({ surfaces, report }: Analysis) {
     image.data.fill(0);
     for (const layer of Object.values(layers)) layer.clear();
     renderPanel(image, layers, surfaces, horizontal, vertical, eye);
+    // WebKit can defer drawImage until the source canvas has already been repainted.
+    // Give each view its own backing surface while reusing the CPU buffers.
+    const panel = new OffscreenCanvas(w, h);
+    const pixels = panel.getContext("2d");
+    if (!pixels) throw new Error("Overhang images require a canvas.");
     pixels.putImageData(image, 0, 0);
     ctx.drawImage(panel, x, y + 40, width, height - 40);
   });
