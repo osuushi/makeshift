@@ -110,7 +110,13 @@ export class GeometryQueries {
         );
         const linked = request.smartObjectIds?.length && drawing;
         const exportDocument = linked
-          ? await exportSmartObjects(document, request.smartObjectIds ?? [], drawing, this.kernel)
+          ? await exportSmartObjects(
+              document,
+              request.smartObjectIds ?? [],
+              drawing,
+              this.kernel,
+              request.exact,
+            )
           : document;
         return { view, exportDocument };
       }

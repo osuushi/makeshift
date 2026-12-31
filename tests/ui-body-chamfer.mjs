@@ -67,7 +67,7 @@ export async function bodyChamferRoute(page, name, electron) {
   const point = await at(page, 6, -6);
   await chooseTool(page, "return to modeling", "modeling");
   await page.mouse.click(point.x, point.y);
-  await page.keyboard.press("Enter");
+  await page.keyboard.press("Meta+Enter");
   assert.ok((await inspect(page)).activePlane);
   await page.keyboard.press("l");
   await drag(page, [-3, 0], [3, 0]);

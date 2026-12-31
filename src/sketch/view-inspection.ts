@@ -24,7 +24,7 @@ function decoratorPreviewBounds(world: SketchEditor["world"], fallback = false) 
     const geometry = (object as import("three").Mesh).geometry;
     if (!geometry?.isBufferGeometry) return;
     geometry.computeBoundingBox();
-    const box = geometry.boundingBox;
+    const box = geometry.boundingBox?.clone().applyMatrix4(object.matrixWorld);
     if (box)
       bounds.push({
         body: object.userData.body,

@@ -48,10 +48,21 @@ modeling, inspection and export, and serializes edits across the drawing.
 Add opens a blank bench. Double-click a tab or press F2 to edit its name.
 Switching is available between edits and restores the bench's camera, sketch
 workspace and visibility for the open session. Selection clears on switch.
-Each bench retains its own geometry and selection Undo/Redo history. Creating
-and naming tabs are drawing organization actions outside that history.
+Drag a tab label to move it without changing the active bench. The strip scrolls
+at its edges during a drag. When tabs overflow, swipe with a finger to scroll
+or hold a label before dragging it. Release to save the new order in the drawing or
+press Escape to cancel. Each bench retains its own geometry and selection
+Undo/Redo history. Creating, naming and reordering tabs are drawing organization
+actions outside that history.
 
-The circled X at the right of a tab deletes that bench immediately. Deleting
+The tab strip scrolls horizontally without a visible scrollbar. **All benches**
+at the right lists every bench in tab order and highlights the active one.
+Choose a name to switch, drag a row to reorder, or use Alt+Up/Down on a focused
+row. On touch screens, swipe names to scroll and drag the grip to reorder.
+Dropping inside the menu updates the drawing's saved tab order without switching
+benches. Escape or dropping outside cancels the drag.
+
+The circled X on a tab or menu row deletes that bench immediately. Deleting
 the active bench opens its right neighbor, falling back to the left at the end.
 Deleting a background tab keeps the current bench active. The only remaining
 bench has no delete button. Remove linked instances or make them independent
@@ -97,8 +108,11 @@ it in the conversion.
 Geometry edits on placements ask to **Make independent**. Confirming replaces
 each link with editable geometry at its placement in one Undo step. Stretched or
 sheared sketches keep compatible constraints and approximate transformed circular
-curves with tolerance-bounded cubics. The linked viewport and export show base
-geometry. Decorator previews remain available when editing the source.
+curves with tolerance-bounded cubics. Decorator settings stay on the source bench. The viewport shares each
+source preview across placements, including nested links and dimmed in-place context.
+Display modes and colors follow the source. Visibility and occlusion follow the individual
+placement. Selecting a placement still selects the link. Edit its source to change the
+decorators. Making a link independent carries the decorator frames to the placed bodies.
 
 The CLI and WebMCP modeling APIs can discover placement and source IDs with
 `smartObjects()`, convert geometry with `createSmartObject`, and place, transform,

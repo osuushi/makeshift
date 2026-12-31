@@ -201,13 +201,17 @@ on the configured major lattice, using an integer multiple of its spacing when
 zoom requires thinning. Visible minor spacing is the smallest multiple of the
 configured minor spacing that meets the pixel minimum and divides visible major
 spacing exactly. Incommensurate settings show only the major grid rather than
-moving major lines. Equal grids also draw only major lines. Sketch placement and
-point sizing prefer a displayed major intersection within 2 CSS pixels of the
-destination, after feature snaps such as endpoints. Otherwise the grid step is
-the configured minor spacing, even when its lines are hidden. Command uses only
-that logical grid during drawing and during a held sizing drag. Shift bypasses
-geometry snaps and respects the grid toggle. Turning off Snap to grid disables both
-major-corner attraction and rounding to the logical grid.
+moving major lines. Equal grids also draw only major lines.
+
+Sketch placement and sizing snap X and Y to the nearest displayed lines, including
+visible minor lines. Geometry snaps can take priority. Shift bypasses geometry
+while keeping the displayed grid. Space bypasses geometry and uses the configured
+minor spacing, even when those lines are hidden. With every minor line visible,
+both modes have the same grid spacing. Status reports the active spacing.
+Move applies the same steps to displacement from its original anchor.
+The initial point uses the state at press. Pressing or releasing Space updates
+the live target even at rest. Turning off Snap to grid disables both grids for
+placement, so Space then gives free placement.
 With 0.5/10 mm settings,
 zoom can thin minor lines to 1, 2, 2.5, 5 or 10 mm; it never moves major lines to 10.5 mm.
 Canonical modeling grids use the same document spacing and fixed minor snap step,

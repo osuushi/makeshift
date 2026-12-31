@@ -11,7 +11,7 @@ import { chooseTool } from "./ui-tools.mjs";
 import { calculatorRecovery } from "./web-calculator-recovery.mjs";
 import { browserFileFailures } from "./web-files.mjs";
 import { webMeshTools } from "./web-mesh-tools.mjs";
-import { webSiteTools } from "./web-site-tools.mjs";
+import { checkOverhangPanels, installSiteToolHarness, webSiteTools } from "./web-site-tools.mjs";
 import { webTablet } from "./web-tablet.mjs";
 
 const root = resolve(".build/web");
@@ -48,6 +48,7 @@ try {
       });
       page.setDefaultTimeout(60_000);
       await installPenClassification(page);
+      if (name === "webkit") await installSiteToolHarness(page);
       // Exercise the Safari download path on both engines; native chooser is covered separately.
       await page.addInitScript(() => {
         window.showSaveFilePicker = undefined;
@@ -165,6 +166,7 @@ async function route(page, name) {
   console.log(`${name}: WASM solid calculated`);
   await page.keyboard.press("Enter");
   await settled(page);
+  if (name === "webkit") await checkOverhangPanels(page);
   await chooseTool(page, "undo", "undo");
   assert.equal((await inspect(page)).document.bodies?.length ?? 0, 0);
   await chooseTool(page, "redo", "redo");

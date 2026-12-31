@@ -99,35 +99,41 @@ function captureViewport(editor: SketchEditor): NonNullable<InspectionView["imag
 export function installInspection(editor: SketchEditor): () => void {
   const bridge = window.makeshiftInspection;
   return (
-    bridge?.onRequest(async (render, acquireScript, selection, settings, benchEdit, visibility) => {
-      if (visibility !== undefined) {
-        const result = changeAgentVisibility(editor, JSON.parse(visibility));
-        return { ...inspectionView(editor, false), visibility: result };
-      }
-      if (benchEdit) {
-        await editAgentBench(editor, benchEdit);
-        return inspectionView(editor, false);
-      }
-      let result: InspectionView | undefined;
-      const completed = await toolCatalog(editor).activate({
-        reason: () => null,
-        run: () => {
-          let view = inspectionView(editor, render);
-          if (selection !== undefined) {
-            changeAgentSelection(editor, selection);
-            view = inspectionView(editor, render);
-          }
-          if (settings !== undefined) {
-            configurePreferences(settings);
-            view = inspectionView(editor, render);
-          }
-          if (acquireScript) editor.store.scriptState(true);
-          result = view;
-        },
-      });
-      if (!completed || !result)
-        throw new Error(editor.message || "The current edit could not complete.");
-      return result;
-    }) ?? (() => {})
+    bridge?.onRequest(
+      async (render, acquireScript, selection, settings, benchEdit, visibility, overhangs) => {
+        if (overhangs !== undefined) {
+          const { inspectOverhangs } = await import("./overhang-inspection.js");
+          return inspectOverhangs(editor, JSON.parse(overhangs));
+        }
+        if (visibility !== undefined) {
+          const result = changeAgentVisibility(editor, JSON.parse(visibility));
+          return { ...inspectionView(editor, false), visibility: result };
+        }
+        if (benchEdit) {
+          await editAgentBench(editor, benchEdit);
+          return inspectionView(editor, false);
+        }
+        let result: InspectionView | undefined;
+        const completed = await toolCatalog(editor).activate({
+          reason: () => null,
+          run: () => {
+            let view = inspectionView(editor, render);
+            if (selection !== undefined) {
+              changeAgentSelection(editor, selection);
+              view = inspectionView(editor, render);
+            }
+            if (settings !== undefined) {
+              configurePreferences(settings);
+              view = inspectionView(editor, render);
+            }
+            if (acquireScript) editor.store.scriptState(true);
+            result = view;
+          },
+        });
+        if (!completed || !result)
+          throw new Error(editor.message || "The current edit could not complete.");
+        return result;
+      },
+    ) ?? (() => {})
   );
 }

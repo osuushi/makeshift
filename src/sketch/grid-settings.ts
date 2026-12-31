@@ -46,6 +46,6 @@ export function visibleSketchGrid(grid: SketchGrid, pixelsPerMm: number, minPixe
       }
     }
   }
-  // Display thinning must not change a drag's distance increments as we zoom.
+  // Keep the configured step available for Space and scalar distance inputs.
   return { minor, major, hideMinor: minor === major, snap: grid.minor };
 }

@@ -116,8 +116,6 @@ export function installWorkspaceSync(editor: SketchEditor): void {
     editor.modeling.hover = null;
   };
   world.canNavigate = () => !editor.isDragging;
-  world.usesCommandForDrawing = () =>
-    !!world.active && editor.tool !== "select" && editor.tool !== "trim";
   world.canEnterSketch = () =>
     !editor.interactions.current?.selectsLocally() &&
     !toolCatalog(editor).reason({ reason: () => null });
@@ -134,6 +132,8 @@ export function installWorkspaceSync(editor: SketchEditor): void {
     if (previous === key) return;
     previous = key;
     if (!world.workspace) {
+      editor.gridOnly = false;
+      if (editor.interactions.current?.kind === "pen") editor.interactions.requestCancel();
       editor.tool = "select";
       editor.creationArmed = false;
       editor.notice = "";

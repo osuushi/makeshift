@@ -5,21 +5,56 @@ import { chooseTool } from "./ui-tools.mjs";
 
 // Supply only the harness registration boundary. The static app, WASM calculators,
 // isolated script VM, archive codec and editor controls run normally.
+export async function installSiteToolHarness(page) {
+  await page.addInitScript(() => {
+    const registered = new Map();
+    Object.defineProperty(document, "modelContext", {
+      value: {
+        registerTool(tool, { signal }) {
+          registered.set(tool.name, tool);
+          signal.addEventListener("abort", () => registered.delete(tool.name));
+        },
+      },
+    });
+    window.callSiteTool = (name, args) => registered.get(name).execute(args);
+  });
+}
+
+// WebKit can defer a canvas copy until the next view has overwritten it. The
+// report stays correct even when the PNG shows later views with blue highlights.
+export async function checkOverhangPanels(page) {
+  const counts = await page.evaluate(async () => {
+    const result = await window.callSiteTool("makeshift_find_overhangs", { up: [1, 0, 2] });
+    if (result.error) throw new Error(result.error);
+    const png = new Image();
+    png.src = `data:image/png;base64,${result.content[1].data}`;
+    await png.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = png.width;
+    canvas.height = png.height;
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(png, 0, 0);
+    const width = png.width / 2;
+    const height = (png.height - 72) / 2;
+    return [0, 1, 2, 3].map((index) => {
+      const x = (index % 2) * width;
+      const y = 72 + Math.floor(index / 2) * height;
+      const { data } = ctx.getImageData(x, y, width, height);
+      let orange = 0;
+      for (let i = 0; i < data.length; i += 4) if (data[i] - data[i + 2] > 70) orange++;
+      return orange;
+    });
+  });
+  assert.ok(
+    counts.every((n) => n > 100),
+    `Expected orange on all four views, got ${counts}`,
+  );
+}
+
 export async function webSiteTools(browser, url) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 850 } });
   try {
-    await page.addInitScript(() => {
-      const registered = new Map();
-      Object.defineProperty(document, "modelContext", {
-        value: {
-          registerTool(tool, { signal }) {
-            registered.set(tool.name, tool);
-            signal.addEventListener("abort", () => registered.delete(tool.name));
-          },
-        },
-      });
-      window.callSiteTool = (name, args) => registered.get(name).execute(args);
-    });
+    await installSiteToolHarness(page);
     await page.goto(url);
     await settled(page);
     const call = (name, args) =>

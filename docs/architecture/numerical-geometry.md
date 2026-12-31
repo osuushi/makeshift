@@ -53,6 +53,18 @@ epsilons times the two vector lengths). No vertex moves. Ordinary missing faces,
 finite gaps and inconsistent winding still fail the same closed-mesh validation.
 STL conversion also retriangulates facets that become exactly collinear in
 Float32, using their existing vertices, before validating the packed mesh.
+Boolean meshes can contain opposite facets with identical coordinates under
+different vertex IDs. Packing cancels each such pair and joins only the matching
+vertices on those facets. Other tangent sheets keep their separate indices.
+
+Two blind pockets that meet at a corner can share a straight edge with four
+incident faces. Mesh export can separate the two material wedges at the mouth
+when the triangle fans reconnect at the floor. Each copy of the mouth vertex
+moves 0.0005 mm into its wedge, tapering to zero at the floor. This changes
+only the export mesh. The fans must stay on opposite sides of a plane through
+the edge, retain facet orientation and pass the usual closed-mesh checks.
+STL packing must keep rounding below 0.00025 mm so the copies remain distinct.
+Through contacts with the same fan pairing at both ends still reject.
 
 Solid extraction retains the exact volume and, when volume integration needs
 them, the optimal surface bounds for that final shape. Presentation reuses those

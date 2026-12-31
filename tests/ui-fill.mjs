@@ -25,11 +25,17 @@ export async function pixels(page, points, movePointer = true) {
     { data: png.toString("base64"), locations },
   );
 }
-export const tinted = (before, after) =>
+export function tinted(before, after) {
+  // An unselected region has a neutral tint, from 14% in a cell to 28% on its border.
+  const gray = before[0] > 128 ? 101 : 180;
+  const opacity = (after[0] - before[0]) / (gray - before[0]);
   assert.ok(
-    after[0] < before[0] - 10 && after[2] - after[0] > before[2] - before[0] + 8,
-    `Expected translucent blue fill: ${before} -> ${after}`,
+    opacity >= 0.12 &&
+      opacity <= 0.3 &&
+      before.every((channel, i) => Math.abs(channel + (gray - channel) * opacity - after[i]) < 3),
+    `Expected translucent gray fill: ${before} -> ${after}`,
   );
+}
 export async function fillRoute(page, name) {
   await reset(page);
   await chooseTool(page, "Sketch on XY", "sketch-xy");

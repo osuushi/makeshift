@@ -29,7 +29,9 @@ export async function createOperands(page) {
   ];
   const picks = [];
   for (const [x, y, X, Y] of rectangles) {
-    await drag(page, [x, y], [X, Y]);
+    // The plate needs ±15 mm on a view with 2 mm squares. A shifted center
+    // puts its edge midpoint guide over the second operand's face pick.
+    await drag(page, [x, y], [X, Y], ["Space"]);
     picks.push(await at(page, (x + X) / 2, (y + Y) / 2));
   }
   await chooseTool(page, "return to modeling", "modeling");

@@ -18,6 +18,7 @@ export interface Drawing {
 export type BenchEdit =
   | { action: "create" }
   | { action: "switch"; id: string }
+  | { action: "reorder"; id: string; beforeId: string | null }
   | { action: "delete"; id: string }
   | { action: "rename"; id: string; name: string };
 

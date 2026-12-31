@@ -2,7 +2,6 @@ import type { BodyGeometry } from "../model/body.js";
 import { topologyOrigins } from "../model/body-correspondence.js";
 import type { DisplayDocument } from "../model/display-document.js";
 import { newId, type SketchDocument } from "../sketch/document.js";
-import type { ModelRequest } from "../sketch/model-api.js";
 import { isBuiltinDecorator } from "./builtins.js";
 import { pendingCustomContinuation } from "./custom-continuation.js";
 import { cross, sameCylinder, subtract } from "./cylinder.js";
@@ -14,14 +13,18 @@ import {
 import { hasSettingsProblem, validateBuiltin } from "./edits.js";
 import { threadReference } from "./thread-extent.js";
 import { threadDefinition } from "./thread-settings.js";
-import { transformedAxialReference, transformedThreadFrame } from "./transform-frame.js";
+import {
+  type DecoratorTransform,
+  transformedAxialReference,
+  transformedThreadFrame,
+} from "./transform-frame.js";
 import type { DecoratorInstance } from "./types.js";
 
 function descendants(
   instance: DecoratorInstance,
   source: SketchDocument,
   body: BodyGeometry,
-  request?: ModelRequest,
+  request?: DecoratorTransform,
 ) {
   const oldFaces = new Set(instance.faces.map((f) => f.face));
   const original = source.bodies?.find((b) => b.id === body.id);
@@ -77,7 +80,7 @@ function descendants(
 export function continueDecorators<Document extends DisplayDocument>(
   source: SketchDocument,
   candidate: Document,
-  request?: ModelRequest,
+  request?: DecoratorTransform,
 ): Document {
   if (!source.decorators?.length || source.bodies === candidate.bodies) return candidate;
   const decorators: DecoratorInstance[] = [];

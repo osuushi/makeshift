@@ -2,6 +2,8 @@ import type { BenchEdit } from "../model/benches.js";
 import { validName } from "../security/text.js";
 import { toolCatalog } from "../tools/catalog.js";
 import { benchEditReason, runBenchEdit } from "./bench-actions.js";
+import { BenchMenu, benchDeleteButton } from "./bench-menu.js";
+import { BenchTabDrag } from "./bench-tab-drag.js";
 import type { SketchEditor } from "./editor.js";
 import { sketchIcon } from "./sketch-icons.js";
 import "./bench-tabs.css";
@@ -16,7 +18,9 @@ export class BenchTabs {
   private strip = document.createElement("div");
   private tabs = document.createElement("div");
   private add = document.createElement("button");
+  private menu: BenchMenu;
   private controls = new Map<string, TabControls>();
+  private drag: BenchTabDrag;
   private tools: (() => void)[];
 
   constructor(
@@ -28,12 +32,23 @@ export class BenchTabs {
     this.tabs.setAttribute("role", "tablist");
     this.tabs.setAttribute("aria-label", "Benches");
     this.tabs.onkeydown = this.keydown;
+    this.drag = new BenchTabDrag(editor, this.tabs, (id, beforeId) =>
+      this.apply({ action: "reorder", id, beforeId }),
+    );
+    this.tabs.onwheel = (event) => {
+      if (event.deltaX || event.shiftKey || event.ctrlKey || !event.deltaY) return;
+      const previous = this.tabs.scrollLeft;
+      this.tabs.scrollLeft +=
+        event.deltaY * (event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 16 : 1);
+      if (this.tabs.scrollLeft !== previous) event.preventDefault();
+    };
     this.add.type = "button";
     this.add.className = "bench-add";
     this.add.setAttribute("aria-label", "New bench");
     this.add.append(sketchIcon("add"));
     this.add.onclick = () => this.apply({ action: "create" });
-    this.strip.append(this.tabs, this.add);
+    this.menu = new BenchMenu(editor, (edit) => this.apply(edit));
+    this.strip.append(this.tabs, this.add, this.menu.button, this.menu.panel);
     toolbar.insertBefore(this.strip, toolbar.querySelector(".toolbar-preferences"));
 
     const catalog = toolCatalog(editor);
@@ -62,6 +77,8 @@ export class BenchTabs {
   dispose(): void {
     for (const dispose of this.tools) dispose();
     this.editor.world.changed.delete(this.update);
+    this.drag.cancel();
+    this.menu.panel.hidePopover();
     this.strip.remove();
   }
 
@@ -75,8 +92,23 @@ export class BenchTabs {
 
   private apply(edit: BenchEdit): void {
     if (this.unavailable()) return;
+    if (
+      edit.action === "switch" &&
+      edit.id === this.editor.store.activeBench &&
+      !this.editor.store.benchFocus.inline.length
+    ) {
+      this.focus();
+      return;
+    }
     void runBenchEdit(this.editor, edit).then((changed) => {
-      if (changed) this.focus(edit.action === "rename" ? edit.id : undefined);
+      if (!changed) return;
+      if (edit.action === "reorder" && this.menu.panel.matches(":popover-open")) {
+        this.controls
+          .get(this.editor.store.activeBench)
+          ?.group.scrollIntoView({ block: "nearest", inline: "nearest" });
+      } else {
+        this.focus(edit.action === "rename" || edit.action === "reorder" ? edit.id : undefined);
+      }
     });
   }
 
@@ -130,21 +162,15 @@ export class BenchTabs {
   private makeTab(id: string): TabControls {
     const group = document.createElement("div");
     group.className = "bench-tab";
+    group.dataset.bench = id;
     group.setAttribute("role", "presentation");
     const button = document.createElement("button");
     button.type = "button";
     button.setAttribute("role", "tab");
     button.setAttribute("aria-controls", "world");
-    button.onclick = () => {
-      if (id !== this.editor.store.activeBench || this.editor.store.benchFocus.inline.length)
-        this.apply({ action: "switch", id });
-    };
+    button.onclick = () => this.apply({ action: "switch", id });
     button.ondblclick = () => this.rename(id);
-    const remove = document.createElement("button");
-    remove.type = "button";
-    remove.className = "bench-delete";
-    remove.append(sketchIcon("circle-x"));
-    remove.onclick = () => this.apply({ action: "delete", id });
+    const remove = benchDeleteButton(() => this.apply({ action: "delete", id }));
     group.append(button, remove);
     const tab = { group, button, remove };
     this.controls.set(id, tab);
@@ -168,7 +194,7 @@ export class BenchTabs {
       const position = this.tabs.children.item(index);
       if (position !== group) this.tabs.insertBefore(group, position);
       if (button.textContent !== name) button.textContent = name;
-      button.title = reason ?? `${name} · Double-click or press F2 to rename`;
+      button.title = reason ?? `${name} · Drag to reorder · Double-click or press F2 to rename`;
       if (id === current && button.getAttribute("aria-selected") !== "true") {
         if (this.tabs.contains(document.activeElement)) refocus = true;
         group.scrollIntoView({ block: "nearest", inline: "nearest" });
@@ -184,6 +210,7 @@ export class BenchTabs {
     if (refocus) this.focus();
     this.add.setAttribute("aria-disabled", String(reason !== null));
     this.add.title = reason ?? "New bench";
+    this.menu.update(reason);
   };
 
   private keydown = (event: KeyboardEvent): void => {

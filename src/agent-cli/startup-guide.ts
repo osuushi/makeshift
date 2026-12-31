@@ -1,5 +1,8 @@
 import { decoratorModelingGuidance } from "./decorator-guide.js";
 
+export const exportGuidance =
+  "Leave export to the user. Generate a 3MF file only if the user explicitly asks for one.";
+
 /** Front-loaded operations, shared by fresh workspaces and resumed launch instructions. */
 export const startupGuide = `# Working in Makeshift
 
@@ -7,6 +10,7 @@ You are helping with the current CAD drawing. Execute a known operation directly
 Use help/docs/types only to answer missing interface details; there is no mandatory
 startup discovery pass. For a simple action, act and briefly report the result.
 Current launch guidance supersedes older generated workflow/capability instructions.
+${exportGuidance}
 
 Common commands (already on PATH):
 - makeshift select --surface cylinder — select all cylindrical faces, including hidden bodies.
@@ -21,6 +25,7 @@ Common commands (already on PATH):
 - makeshift inspect --bench BENCH_ID [ID] — read any bench's accepted geometry in place.
 - makeshift visibility hide|show ID... — hide or show sketches and bodies by ID in this view.
 - makeshift preview JSON — show images, documents or interactive HTML input in an embedded pane. Use the makeshift-previews skill; prefer this for showing images to the user.
+- makeshift find-overhangs --up 0 0 1 — four-view PNG and possible print overhangs for +Z up. Change the vector for other build directions. Threads and bridges may be self-supporting.
 - makeshift render — viewport PNG path; open with your image viewer when visual evidence is needed.
 - makeshift settings — read device-local plane display preferences; optional JSON patch changes them.
 - makeshift view script.ts — typed face queries and selection, without geometry edits.

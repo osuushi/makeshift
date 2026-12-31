@@ -10,6 +10,7 @@ Press-drag-release creates independent lines, rectangles and center-radius
 circles. The selected drawing tool stays active after release. These tools have no polyline
 continuation or click-to-place session: subsequent input selects/edits existing
 geometry or starts a fresh drag. R/L/C explicitly arms creation over existing geometry.
+Holding Space when starting a drawing drag also favors creation over editing the selection.
 The press stays pending until it resolves to a full click or a drag beyond the
 movement threshold. Creation never steals a click intended to select a point.
 This supersedes the earlier connected-line gesture. Arc conversion uses the
@@ -50,7 +51,9 @@ with an independent outgoing handle. Clicking the current last anchor retracts
 its outgoing handle; dragging it redirects the outgoing handle independently.
 
 Clicking the first anchor closes the path and preserves applicable tangency at
-the closing join. Enter, double-click or switching tools ends an open path.
+the closing join. Hold Space to place a new anchor near the first or last anchor
+without closing the path or adjusting a handle. Enter, double-click, switching tools
+or orbiting out of the sketch ends an open path.
 Enter during span acceptance finishes after that acceptance completes. Escape or
 pointer cancellation discards pending input and retains completed spans. Document
 Undo ends the temporary continuation and undoes the last completed span.
@@ -70,12 +73,11 @@ moves the circle; the center is the grid/snap anchor even when grabbing its inte
 Dragging the circumference changes radius while holding the center fixed.
 For a mixed selection, dragging a selected circumference translates the selection;
 select the circle alone for radius editing.
-With grid snapping enabled, creation and circumference drags step the radius by
-the configured minor grid spacing. The grid cue follows the snapped circumference.
-A visible major-corner snap places the circumference through that corner. Hold
-Command during the drag to use radius steps at the corner. Geometry snaps place
-the circumference through their target, and explicit radius input takes
-precedence over snapping.
+For creation and circumference drags, the rim passes through the snapped point.
+The radius is the distance from the center to that point, including on diagonal
+drags. The cue marks the same point. Ordinary placement uses the displayed grid
+and geometry snaps. Space uses only the configured minor grid. Explicit radius
+input takes precedence over snapping.
 
 The radius field sits outside the circumference along the last radius-drag direction.
 It updates during drawing/resizing; typing, Tab, Enter and blur follow the existing

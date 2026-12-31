@@ -86,6 +86,12 @@ export function previewBatches(
 }
 
 function conflicts(a: ProjectedPreview, b: ProjectedPreview): boolean {
+  // Copies share one material. Different end planes or context opacity need separate draws.
+  if (
+    a.surface.mesh.material === b.surface.mesh.material &&
+    (a.surface.clipPlanes?.length || a.surface.opacity !== b.surface.opacity)
+  )
+    return true;
   return (
     a.bounds.intersectsBox(b.bounds) ||
     a.bounds.intersectsBox(b.depthChanges) ||

@@ -310,9 +310,12 @@ drag to the existing orbit gesture. Middle and secondary drags still pan. Comman
 orbit and pinch remain available in either mode. There is no automatic device
 classification. A middle press without a drag never replays a selection click.
 
-Two-finger scrolling pans without leaving the sketch plane. With Select active,
-Command-click-and-drag invokes turntable rotation and exits sketch mode. While a
-drawing tool is active, Command uses the logical sketch grid on the canvas.
+Two-finger scrolling pans without leaving the sketch plane. Command-drag
+invokes turntable rotation and exits sketch mode even with a drawing tool active.
+Sketch points normally snap to visible grid lines and nearby geometry. Space
+temporarily uses the configured minor grid alone. While modifier keys
+are held, a pointer-transparent strip inside the viewport shows the keys and
+contextual hints. It clears on release or window blur.
 Two-finger click-and-drag (secondary-button drag) pans.
 Pinching zooms about the pointer. Pan and zoom retain the current sketch plane;
 orbit exits sketch mode. Camera gestures retain accepted geometry and use the ephemeral view Undo contract.
