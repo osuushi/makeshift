@@ -29,7 +29,8 @@ export async function circleRoute(page, name) {
     false,
   );
   await page.keyboard.press("c");
-  assert.equal((await inspect(page)).activePlane, null);
+  assert.equal((await inspect(page)).activePlane, "XY", "C enters the primary sketch plane");
+  assert.equal((await inspect(page)).document.sketches.length, 0);
   for (const plane of ["XY", "XZ", "YZ"]) {
     await chooseTool(page, `Sketch on ${plane}`, `sketch-${plane.toLowerCase()}`);
     await chooseTool(page, "circle", "circle");
@@ -112,6 +113,7 @@ async function mixedAndSnaps(page) {
   pointEquals(sketch.curves[1].b, [beforeMove[1].b.x + dx, beforeMove[1].b.y + dy]);
   pointEquals(sketch.curves[2].a, [beforeMove[2].a.x + dx, beforeMove[2].a.y + dy]);
   close(sketch.curves[0].radius, initialRadius);
+  await chooseTool(page, "rotate", "rotate");
   const rotation = (await inspect(page)).rotationHandle;
   await page.mouse.click(rotation.x, rotation.y);
   await page.getByRole("textbox", { name: "Angle", exact: true }).fill("90");
