@@ -312,7 +312,8 @@ classification. A middle press without a drag never replays a selection click.
 
 Two-finger scrolling pans without leaving the sketch plane. Command-drag
 invokes turntable rotation and exits sketch mode even with a drawing tool active.
-Space temporarily uses the minor grid alone in sketches. While modifier keys
+Sketch points normally snap to visible grid lines and nearby geometry. Space
+temporarily uses the configured minor grid alone. While modifier keys
 are held, a pointer-transparent strip inside the viewport shows the keys and
 contextual hints. It clears on release or window blur.
 Two-finger click-and-drag (secondary-button drag) pans.

@@ -45,8 +45,9 @@ function hints(editor: SketchEditor, mode: Mode, held: Held, mac: boolean) {
   if (held.altKey) items.push([mac ? "Option" : "Alt", orbit ? "Roll" : optionHint(editor, mode)]);
   if (held.shiftKey) items.push(["Shift", orbit ? "" : shiftHint(editor, mode)]);
   if (editor.gridOnly) {
-    const active = !orbit && mode !== "rotate" && mode !== "box" && mode !== "move";
-    items.push(["Space", active ? (editor.gridSnap ? "Minor grid only" : "Free") : ""]);
+    const active = !orbit && mode !== "rotate" && mode !== "box";
+    const action = editor.gridSnap ? `Minor grid only · ${editor.world.spacing} mm` : "Free";
+    items.push(["Space", active ? action : ""]);
   }
   return items;
 }

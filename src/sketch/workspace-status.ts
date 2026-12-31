@@ -1,5 +1,6 @@
 import { activeTransformTool } from "../model/transform-layers.js";
 import type { SketchEditor } from "./editor.js";
+import { sketchGridStep } from "./snapping.js";
 
 /** Sketch and modeling hints share the same document and interaction status. */
 export function installWorkspaceStatus(
@@ -66,11 +67,11 @@ export function installWorkspaceStatus(
           : "Calculating geometry…"
         : "") ||
       (editor.world.active && editor.tool === "pen"
-        ? `Pen · ${editor.world.spacing} mm grid ${editor.gridSnap ? "on" : "off"} · click corners / drag smooth · Shift 45° / bypass snaps · Option / Alt corner · Enter finish`
+        ? `Pen · ${sketchGridStep(editor)} mm grid ${editor.gridSnap ? "on" : "off"} · click corners / drag smooth · Shift 45° / bypass snaps · Option / Alt corner · Enter finish`
         : "") ||
       editor.notice ||
       (editor.world.active
-        ? `${editor.store.profileEdit ? "Profile" : `${editor.world.active} sketch`} · ${editor.world.spacing} mm grid · ${editor.tool === "trim" ? "Trim · click a span · Option-drag to brush" : (editor.snap?.label ?? (editor.moveMode ? transformHint(editor) : "Space for minor grid only · Shift bypasses geometry snaps · Option / Alt draws/resizes about center"))}`
+        ? sketchStatus(editor)
         : editor.modeling.targets.length
           ? `${editor.modeling.targets.length} ${editor.modeling.targets.every((t) => t.kind === "body") ? "body" : editor.modeling.targets.every((t) => t.kind === "edge") ? "edge" : editor.modeling.targets.every((t) => t.kind === "face") ? "face" : editor.modeling.targets.every((t) => t.kind === "sketch") ? "sketch" : editor.modeling.targets.every((t) => t.kind === "profile") ? "region" : "item"} selected${editor.modeling.targets.every((t) => t.kind === "body" || t.kind === "sketch") ? " · M to move · ⌘T to transform" : ""}`
           : editor.world.selectedPlane
@@ -83,10 +84,23 @@ export function installWorkspaceStatus(
   });
 }
 
+function sketchStatus(editor: SketchEditor): string {
+  const workspace = editor.store.profileEdit ? "Profile" : `${editor.world.active} sketch`;
+  const grid = editor.gridSnap ? `${sketchGridStep(editor)} mm grid` : "Grid snap off";
+  const prefix = `${workspace} · ${grid}`;
+  if (editor.tool === "trim") return `${prefix} · Trim · click a span · Option-drag to brush`;
+  if (editor.gridOnly) return `${prefix} · ${editor.gridSnap ? "Minor grid only" : "Free"}`;
+  if (editor.snap)
+    return `${prefix} · ${editor.snap.label === "Grid" ? "Visible lines" : editor.snap.label}`;
+  if (editor.moveMode) return `${prefix} · ${transformHint(editor)}`;
+  const space = editor.gridSnap ? "Space for minor grid only" : "Space for free placement";
+  return `${prefix} · ${space} · Shift bypasses geometry snaps · Option / Alt draws/resizes about center`;
+}
+
 function transformHint(editor: SketchEditor): string {
   const mode = activeTransformTool(editor);
-  if (mode === "move") return "Move · Shift: finer grid · Option: copy";
+  if (mode === "move") return "Move · Shift ignores geometry · Option copies";
   if (mode === "rotate") return "Rotate · Shift: finer angle · Option: copy";
   if (mode === "scale") return "Scale · Shift: uniform · Option: about anchor";
-  return "Transform · Shift: finer move/rotate or uniform scale · Option: copy or anchor";
+  return "Transform · Shift ignores geometry, refines rotation or scales uniformly · Option copies or anchors";
 }

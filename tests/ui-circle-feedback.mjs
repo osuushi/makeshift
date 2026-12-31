@@ -43,41 +43,52 @@ export async function circleGridRoute(page) {
   await chooseTool(page, "Sketch on XZ", "sketch-xz");
   await page.keyboard.press("c");
   const start = await at(page, 0, 0);
-  const end = await at(page, 13, 5);
+  // At this viewport the display shows 2 mm subdivisions of the 10 mm major grid.
+  // Only real key events on the held pointer exercise preview replay and mouse-up.
+  const end = await at(page, 13.5, 5.5);
   await page.mouse.move(start.x, start.y);
   await page.mouse.down();
   await page.mouse.move(end.x, end.y, { steps: 5 });
-  const { preview, snap } = await inspect(page);
-  const circle = preview.sketches[0].curves[0];
-  close(circle.radius, 14, "Diagonal creation radius follows the 0.5 mm grid");
-  assert.equal(snap.label, "Grid");
-  close(Math.hypot(snap.x - circle.center.x, snap.y - circle.center.y), 14, "Grid cue radius");
-
-  const corner = await at(page, 10, 10);
-  await page.mouse.move(corner.x, corner.y);
-  await checkCircleDrag(page, "Major grid", Math.hypot(10, 10));
+  await checkCircleDrag(page, [14, 6]);
+  assert.match(await page.getByRole("status").textContent(), /2 mm grid · Visible lines/);
   await page.keyboard.down("Space");
-  await checkCircleDrag(page, "Grid", 14);
-  assert.match(await page.locator(".modifier-hints").innerText(), /Minor grid only/);
+  await checkCircleDrag(page, [13.5, 5.5]);
+  assert.match(await page.getByRole("status").textContent(), /0.5 mm grid · Minor grid only/);
+  assert.match(await page.locator(".modifier-hints").innerText(), /Minor grid only · 0.5 mm/);
   const keys = page.locator(".modifier-hints kbd");
   await page.keyboard.down("Shift");
   assert.deepEqual(await keys.allTextContents(), ["Shift", "Space"]);
   await page.keyboard.up("Shift");
   await page.keyboard.up("Space");
   assert.equal(await keys.count(), 0);
-  await checkCircleDrag(page, "Major grid", Math.hypot(10, 10));
-  await page.mouse.move(end.x, end.y);
+  await checkCircleDrag(page, [14, 6]);
   await page.mouse.up();
-  close((await inspect(page)).document.sketches[0].curves[0].radius, 14);
+  const radius = Math.hypot(14, 6);
+  close((await inspect(page)).document.sketches[0].curves[0].radius, radius);
 
   await page.keyboard.press("v");
   await click(page, 0, 0);
-  await drag(page, [14, 0], [16, 7], ["Shift"]);
+  await drag(page, [radius, 0], [16, 7.6], ["Shift"]);
   const resized = (await inspect(page)).document.sketches[0].curves[0];
   pointEquals(resized.center, [0, 0]);
-  close(resized.radius, 17.5, "Shift bypasses geometry snaps while retaining the radius grid");
+  close(resized.radius, Math.hypot(16, 8), "Shift retains Cartesian display snapping");
   await chooseTool(page, "undo", "undo");
-  close((await inspect(page)).document.sketches[0].curves[0].radius, 14);
+  close((await inspect(page)).document.sketches[0].curves[0].radius, radius);
+
+  await click(page, 0, 0);
+  const rim = await at(page, radius, 0);
+  await page.mouse.move(rim.x, rim.y);
+  await page.mouse.down();
+  await page.mouse.move(end.x, end.y, { steps: 5 });
+  await page.keyboard.down("Space");
+  await checkCircleDrag(page, [13.5, 5.5]);
+  await page.mouse.up();
+  await page.keyboard.up("Space");
+  const fine = (await inspect(page)).document.sketches[0].curves[0];
+  pointEquals(fine.center, [0, 0]);
+  close(fine.radius, Math.hypot(13.5, 5.5), "Releasing on Space keeps the minor grid point");
+  await chooseTool(page, "undo", "undo");
+  close((await inspect(page)).document.sketches[0].curves[0].radius, radius);
 
   await click(page, 0, 0);
   await page.getByRole("textbox", { name: "Radius", exact: true }).fill("14.25");
@@ -85,12 +96,13 @@ export async function circleGridRoute(page) {
   close((await inspect(page)).document.sketches[0].curves[0].radius, 14.25);
 }
 
-async function checkCircleDrag(page, label, radius) {
+async function checkCircleDrag(page, [x, y]) {
   const { preview, snap } = await inspect(page);
   const circle = preview.sketches[0].curves[0];
-  assert.equal(snap.label, label);
-  close(circle.radius, radius, `${label} circle radius`);
-  close(Math.hypot(snap.x - circle.center.x, snap.y - circle.center.y), radius, `${label} cue`);
+  assert.equal(snap.label, "Grid");
+  pointEquals(snap, [x, y]);
+  pointEquals(circle.center, [0, 0]);
+  close(circle.radius, Math.hypot(x, y), "Preview circumference passes through the grid cue");
 }
 
 async function snapChecks(page) {

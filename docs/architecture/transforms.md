@@ -53,8 +53,9 @@ Rotation handles snap to 5° increments by default. Holding Shift refines this t
 0.5°; Option/Alt does not change precision. Held previews respond to modifier
 changes without pointer movement. Sketch rotation snaps the displayed orientation; world rotation
 handles snap their gesture angle. Numeric entry remains exact, and Option retains
-its Move duplication behavior. Move arrows snap displacement to the current grid
-spacing; Shift uses one tenth of that spacing while bypassing geometry attraction.
+its Move duplication behavior. Sketch Move arrows snap displacement to the
+displayed spacing. Shift ignores geometry and keeps that spacing. Space ignores
+geometry and uses the configured minor spacing.
 The grid toggle still controls translation grid snapping.
 Sketch numeric fields avoid the displayed Move glyphs and pivot anchor when
 choosing their default position, keeping the full editing field unobstructed.

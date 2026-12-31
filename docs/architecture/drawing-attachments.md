@@ -34,9 +34,8 @@ retains point-on-edge relationships, including endpoints attached to another edg
 
 With grid snapping enabled, nearby edges offer intersections with horizontal and
 vertical grid lines instead of unrestricted closest-point placement. Choose the
-nearest of these intersections and the ordinary grid corner. Within 2 CSS pixels
-of a displayed major corner, the corner wins over offset edge intersections and
-alignment guides. An edge snap exactly at that corner can still attach. Endpoint,
+nearest of these intersections and the ordinary grid corner. Both use the
+displayed spacing, including visible minor lines. Endpoint,
 midpoint, center and curve-intersection feature snaps retain their priority. With
 grid disabled, edges offer continuous placement. Shift bypasses geometry while
 retaining the grid setting. Hold Space to use the configured minor grid alone.
